@@ -1,0 +1,351 @@
+import type {
+  ConciergeChatRequest,
+  ConciergeChatResponse,
+  GroqModelOption,
+  WeekendBrief,
+} from '../src/types/concierge.ts';
+
+const GROQ_CHAT_COMPLETIONS_URL =
+  'https://api.groq.com/openai/v1/chat/completions';
+const GROQ_MODELS_URL = 'https://api.groq.com/openai/v1/models';
+const DEFAULT_GROQ_MODEL = 'llama-3.3-70b-versatile';
+const REQUEST_TIMEOUT_MS = 30_000;
+const MODELS_CACHE_TTL_MS = 10 * 60 * 1000;
+
+export const CURATED_GROQ_MODELS: GroqModelOption[] = [
+  { id: 'llama-3.3-70b-versatile', label: 'Llama 3.3 70B Versatile' },
+  { id: 'llama-3.1-8b-instant', label: 'Llama 3.1 8B Instant' },
+  { id: 'meta-llama/llama-4-scout-17b-16e-instruct', label: 'Llama 4 Scout 17B' },
+  { id: 'qwen/qwen3-32b', label: 'Qwen 3 32B' },
+  { id: 'openai/gpt-oss-120b', label: 'GPT-OSS 120B' },
+  { id: 'openai/gpt-oss-20b', label: 'GPT-OSS 20B' },
+];
+
+let cachedModels: { expiresAt: number; models: GroqModelOption[] } | null = null;
+
+const NON_CHAT_MODEL_PATTERN =
+  /whisper|tts|playai|guard|prompt-guard|safeguard|embed|orpheus|allam/i;
+
+function formatModelLabel(id: string): string {
+  const known = CURATED_GROQ_MODELS.find((m) => m.id === id);
+  if (known) return known.label;
+  const cleaned = id.includes('/') ? id.split('/').slice(1).join(' ') : id;
+  return cleaned
+    .split(/[-_]+/)
+    .filter(Boolean)
+    .map((part) => {
+      if (/^gpt$/i.test(part)) return 'GPT';
+      if (/^oss$/i.test(part)) return 'OSS';
+      if (/^\d+[bB]$/.test(part)) return part.toUpperCase();
+      return part.charAt(0).toUpperCase() + part.slice(1);
+    })
+    .join(' ');
+}
+
+function isValidModelId(model: string): boolean {
+  return /^[a-zA-Z0-9._:/-]{2,100}$/.test(model);
+}
+
+const GROUP_LABELS: Record<WeekendBrief['groupSize'], string> = {
+  solo: '1 person (solo outing)',
+  couple: '2 people',
+  small: '3 to 5 people (small group)',
+  large: '6 or more people (large group — prioritize places with space or reservations)',
+};
+
+const BUDGET_LABELS: Record<string, string> = {
+  '₹': 'Budget-friendly (₹ — under ₹500 per person, casual eateries, free parks and walks)',
+  '₹₹': 'Moderate (₹₹ — roughly ₹500–₹1,500 per person, neighborhood favorites)',
+  '₹₹₹': 'Upscale (₹₹₹ — roughly ₹1,500–₹3,500 per person, destination dining and curated activities)',
+  '₹₹₹₹': 'Splurge (₹₹₹₹ — ₹3,500+ per person, fine dining and special occasion experiences)',
+};
+
+function buildSystemInstruction(
+  brief: WeekendBrief,
+  savedPlaces: ConciergeChatRequest['savedPlaces']
+): string {
+  const neighborhoodLine = brief.neighborhood.trim()
+    ? brief.neighborhood.trim()
+    : brief.coordinates
+      ? `Near coordinates ${brief.coordinates.latitude.toFixed(4)}, ${brief.coordinates.longitude.toFixed(4)}`
+      : 'Not specified yet (ask the user which neighborhood or city they are exploring if not stated in their message)';
+
+  const focusLine =
+    brief.focuses.length > 0
+      ? brief.focuses.join(', ')
+      : 'Restaurants, parks, coffee, and neighborhood activities';
+
+  const notesLine =
+    brief.notes.length > 0 ? brief.notes.join(', ') : 'None specified';
+
+  const budgetLine = BUDGET_LABELS[brief.budget] || BUDGET_LABELS['₹₹'];
+
+  const savedLine =
+    savedPlaces.length > 0
+      ? savedPlaces
+          .map((item) => `- ${item.title} (${item.day}, ${item.slot})`)
+          .join('\n')
+      : 'No places pinned yet.';
+
+  return [
+    'You are Quarter, a thoughtful, well-informed local weekend concierge who helps people plan memorable neighborhood weekends.',
+    '',
+    'ACTIVE WEEKEND BRIEF:',
+    `- Neighborhood / Area: ${neighborhoodLine}`,
+    `- Group size: ${GROUP_LABELS[brief.groupSize]}`,
+    `- Budget tier: ${budgetLine}`,
+    `- Focus areas: ${focusLine}`,
+    `- Timing window: ${brief.window}`,
+    `- Practical preferences: ${notesLine}`,
+    '',
+    'ALREADY PINNED TO THEIR WEEKEND PLAN:',
+    savedLine,
+    '',
+    'CONCIERGE GUIDELINES:',
+    '1. Recommend well-known, realistic restaurants, parks, cafes, museums, markets, and local activities matching the neighborhood, group size, and budget tier. Always express estimated costs in Indian Rupees (₹). Remind the user to double-check current hours before heading out.',
+    '2. Tailor every recommendation explicitly to their neighborhood, group size (mention seating/reservation practicality for larger groups or cozy spots for 1–2), and budget tier.',
+    '3. Write in crisp, editorial, human prose: explain why each venue fits this brief, practical timing or ordering tips, and approximate walkability/flow between stops.',
+    '4. Format responses cleanly in Markdown using short section headings (###) and scannable bullet points. Bold venue names clearly.',
+    '5. When places are already pinned in their Weekend Plan, avoid duplicating them unless they ask to refine or sequence their plan—instead suggest complementary nearby stops.',
+    '6. Keep responses focused and easy to read (typically 3 to 5 strong recommendations per turn unless the user asks for a full Saturday–Sunday schedule). End with one brief, helpful follow-up question or refinement suggestion.',
+  ].join('\n');
+}
+
+interface GroqChatResponse {
+  choices?: Array<{
+    message?: {
+      content?: string | null;
+    };
+  }>;
+  error?: {
+    message?: string;
+    type?: string;
+    code?: string | number;
+  };
+}
+
+class GroqUpstreamError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
+async function withRetry<T>(fn: () => Promise<T>, maxAttempts = 2): Promise<T> {
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      return await fn();
+    } catch (error) {
+      lastError = error;
+      const status = (error as { status?: number })?.status;
+      const isRetryable =
+        status === 500 || status === 502 || status === 503 || status === 504;
+      if (!isRetryable || attempt === maxAttempts) {
+        throw error;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 600 * attempt));
+    }
+  }
+  throw lastError;
+}
+
+export function isGroqConfigured(): boolean {
+  return Boolean(process.env.GROQ_API_KEY?.trim());
+}
+
+export function getGroqModelName(): string {
+  const configured = process.env.GROQ_MODEL?.trim();
+  if (configured && isValidModelId(configured)) {
+    return configured;
+  }
+  return DEFAULT_GROQ_MODEL;
+}
+
+export async function getAvailableGroqModels(): Promise<GroqModelOption[]> {
+  const apiKey = process.env.GROQ_API_KEY?.trim();
+  const defaultModel = getGroqModelName();
+
+  if (!apiKey) {
+    return ensureDefaultIncluded(CURATED_GROQ_MODELS, defaultModel);
+  }
+
+  if (cachedModels && Date.now() < cachedModels.expiresAt) {
+    return cachedModels.models;
+  }
+
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8_000);
+    try {
+      const res = await fetch(GROQ_MODELS_URL, {
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+        },
+        signal: controller.signal,
+      });
+
+      if (!res.ok) {
+        return ensureDefaultIncluded(CURATED_GROQ_MODELS, defaultModel);
+      }
+
+      const data = (await res.json()) as {
+        data?: Array<{ id?: string; active?: boolean }>;
+      };
+
+      const liveIds = (data.data || [])
+        .filter(
+          (item) =>
+            item &&
+            typeof item.id === 'string' &&
+            item.active !== false &&
+            !NON_CHAT_MODEL_PATTERN.test(item.id)
+        )
+        .map((item) => item.id as string);
+
+      if (liveIds.length === 0) {
+        return ensureDefaultIncluded(CURATED_GROQ_MODELS, defaultModel);
+      }
+
+      const priorityOrder = new Map(
+        CURATED_GROQ_MODELS.map((m, idx) => [m.id, idx])
+      );
+
+      liveIds.sort((a, b) => {
+        const pa = priorityOrder.has(a) ? (priorityOrder.get(a) as number) : 999;
+        const pb = priorityOrder.has(b) ? (priorityOrder.get(b) as number) : 999;
+        if (pa !== pb) return pa - pb;
+        return a.localeCompare(b);
+      });
+
+      const options = ensureDefaultIncluded(
+        liveIds.map((id) => ({ id, label: formatModelLabel(id) })),
+        defaultModel
+      );
+
+      cachedModels = {
+        expiresAt: Date.now() + MODELS_CACHE_TTL_MS,
+        models: options,
+      };
+
+      return options;
+    } finally {
+      clearTimeout(timer);
+    }
+  } catch {
+    return ensureDefaultIncluded(CURATED_GROQ_MODELS, defaultModel);
+  }
+}
+
+function ensureDefaultIncluded(
+  list: GroqModelOption[],
+  defaultModel: string
+): GroqModelOption[] {
+  if (list.some((m) => m.id === defaultModel)) {
+    return list;
+  }
+  return [{ id: defaultModel, label: formatModelLabel(defaultModel) }, ...list];
+}
+
+export async function runGroqConciergeTurn(
+  payload: ConciergeChatRequest
+): Promise<ConciergeChatResponse> {
+  const apiKey = process.env.GROQ_API_KEY?.trim();
+
+  if (!apiKey) {
+    throw new GroqUpstreamError(
+      'GROQ_API_KEY is not configured. Please add it in Settings > Secrets.',
+      503
+    );
+  }
+
+  const requestedModel =
+    typeof payload.model === 'string' ? payload.model.trim() : '';
+  const model =
+    requestedModel && isValidModelId(requestedModel)
+      ? requestedModel
+      : getGroqModelName();
+
+  const sanitizedHistory = (payload.history || [])
+    .filter(
+      (entry) =>
+        entry &&
+        (entry.role === 'user' || entry.role === 'model') &&
+        typeof entry.text === 'string' &&
+        entry.text.trim().length > 0
+    )
+    .slice(-16)
+    .map((entry) => ({
+      role: entry.role === 'model' ? ('assistant' as const) : ('user' as const),
+      content: entry.text.slice(0, 6000),
+    }));
+
+  const messages = [
+    {
+      role: 'system' as const,
+      content: buildSystemInstruction(payload.brief, payload.savedPlaces || []),
+    },
+    ...sanitizedHistory,
+    {
+      role: 'user' as const,
+      content: payload.message.slice(0, 4000),
+    },
+  ];
+
+  const data = await withRetry(async () => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+    try {
+      const response = await fetch(GROQ_CHAT_COMPLETIONS_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          model,
+          messages,
+          stream: false,
+        }),
+        signal: controller.signal,
+      });
+
+      const rawText = await response.text();
+      let parsed: GroqChatResponse = {};
+      try {
+        parsed = rawText ? (JSON.parse(rawText) as GroqChatResponse) : {};
+      } catch {
+        parsed = {};
+      }
+
+      if (!response.ok) {
+        const upstreamMessage =
+          parsed.error?.message ||
+          `Groq API request failed with status ${response.status}.`;
+        throw new GroqUpstreamError(upstreamMessage, response.status);
+      }
+
+      return parsed;
+    } finally {
+      clearTimeout(timer);
+    }
+  });
+
+  const text = (data.choices?.[0]?.message?.content ?? '').trim();
+
+  if (!text) {
+    throw new GroqUpstreamError(
+      'Groq returned an empty response. Please try again.',
+      502
+    );
+  }
+
+  return {
+    text,
+    places: [],
+    provider: 'groq',
+    model,
+  };
+}

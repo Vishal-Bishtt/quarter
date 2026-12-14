@@ -1,0 +1,340 @@
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpRight,
+  Calendar,
+  Check,
+  Copy,
+  Plus,
+  Route,
+  Trash2,
+} from 'lucide-react';
+import { useState } from 'react';
+import type {
+  ItineraryItem,
+  PlanDay,
+  PlanSlot,
+  WeekendBrief,
+} from '../types/concierge.ts';
+
+interface ItineraryPanelProps {
+  items: ItineraryItem[];
+  brief: WeekendBrief;
+  isLoading: boolean;
+  onAddManualStop: (title: string, day: PlanDay, slot: PlanSlot) => void;
+  onUpdateItem: (id: string, patch: Partial<Pick<ItineraryItem, 'day' | 'slot' | 'note'>>) => void;
+  onRemoveItem: (id: string) => void;
+  onMoveItem: (id: string, direction: 'up' | 'down') => void;
+  onClearPlan: () => void;
+  onSuggestWeekend: () => void;
+  onOptimizePlan: () => void;
+  highlighted?: boolean;
+}
+
+const DAYS: PlanDay[] = ['Saturday', 'Sunday'];
+const SLOTS: PlanSlot[] = ['Morning', 'Afternoon', 'Evening'];
+
+export function ItineraryPanel({
+  items,
+  brief,
+  isLoading,
+  onAddManualStop,
+  onUpdateItem,
+  onRemoveItem,
+  onMoveItem,
+  onClearPlan,
+  onSuggestWeekend,
+  onOptimizePlan,
+  highlighted,
+}: ItineraryPanelProps) {
+  const [dayFilter, setDayFilter] = useState<'All' | PlanDay>('All');
+  const [copied, setCopied] = useState(false);
+  const [newStopTitle, setNewStopTitle] = useState('');
+
+  const visibleItems =
+    dayFilter === 'All' ? items : items.filter((item) => item.day === dayFilter);
+
+  const handleManualSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = newStopTitle.trim();
+    if (!trimmed) return;
+    const targetDay: PlanDay = dayFilter === 'Sunday' ? 'Sunday' : 'Saturday';
+    const dayCount = items.filter((i) => i.day === targetDay).length;
+    const targetSlot: PlanSlot =
+      dayCount === 0 ? 'Morning' : dayCount === 1 ? 'Afternoon' : 'Evening';
+    onAddManualStop(trimmed, targetDay, targetSlot);
+    setNewStopTitle('');
+  };
+
+  const handleCopyPlan = async () => {
+    if (items.length === 0) return;
+
+    const lines: string[] = [
+      `Weekend Plan — ${brief.neighborhood.trim() || 'Local Outing'} (${brief.budget})`,
+      '',
+    ];
+
+    for (const day of DAYS) {
+      const dayItems = items.filter((i) => i.day === day);
+      if (dayItems.length === 0) continue;
+      lines.push(day);
+      for (const item of dayItems) {
+        const noteText = item.note.trim() ? ` — ${item.note.trim()}` : '';
+        lines.push(`  [${item.slot}] ${item.title}${noteText}`);
+        lines.push(`  ${item.uri}`);
+      }
+      lines.push('');
+    }
+
+    try {
+      await navigator.clipboard.writeText(lines.join('\n').trim());
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  return (
+    <aside
+      aria-label="Weekend itinerary"
+      className={`h-full w-full flex flex-col bg-white dark:bg-[#14181E] border-l border-[#E4E7EC] dark:border-[#252B34] transition-colors duration-200 ${
+        highlighted ? 'ring-1 ring-inset ring-[#14532D]/30 dark:ring-[#4ADE80]/30' : ''
+      }`}
+    >
+      {/* Header */}
+      <div className="px-5 py-4 border-b border-[#E4E7EC] dark:border-[#252B34]">
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="font-display text-lg font-medium text-[#111827] dark:text-[#F3F5F8]">
+            Weekend Plan
+          </h2>
+          <span className="text-xs font-mono tabular-nums text-[#6B7280] dark:text-[#8490A0]">
+            {items.length} {items.length === 1 ? 'stop' : 'stops'}
+          </span>
+        </div>
+
+        {/* Day Segmented Filter */}
+        <div
+          role="group"
+          aria-label="Filter itinerary by day"
+          className="mt-3 grid grid-cols-3 gap-1 p-1 bg-[#F3F4F6] dark:bg-[#1B2028] rounded-md"
+        >
+          {(['All', 'Saturday', 'Sunday'] as const).map((tab) => {
+            const active = dayFilter === tab;
+            return (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => setDayFilter(tab)}
+                aria-pressed={active}
+                className={`py-1.5 px-2 text-xs font-medium rounded transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#14532D] dark:focus-visible:outline-[#4ADE80] ${
+                  active
+                    ? 'bg-white dark:bg-[#262D37] text-[#111827] dark:text-[#F3F5F8] shadow-xs'
+                    : 'text-[#6B7280] dark:text-[#8490A0] hover:text-[#111827] dark:hover:text-[#F3F5F8]'
+                }`}
+              >
+                {tab}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Quick Add Stop Input */}
+        <form onSubmit={handleManualSubmit} className="mt-3 flex items-center gap-1.5">
+          <input
+            type="text"
+            value={newStopTitle}
+            onChange={(e) => setNewStopTitle(e.target.value)}
+            placeholder="Pin a place to your plan..."
+            aria-label="Add a place to your weekend plan"
+            className="flex-1 min-w-0 px-2.5 py-1.5 text-xs text-[#111827] dark:text-[#F3F5F8] placeholder:text-[#9CA3AF] dark:placeholder:text-[#647080] bg-[#F8FAFC] dark:bg-[#1B2028] border border-[#E4E7EC] dark:border-[#2C333E] rounded-md focus:bg-white dark:focus:bg-[#1E242D] focus:border-[#14532D] dark:focus:border-[#4ADE80] focus:outline-none transition-colors"
+          />
+          <button
+            type="submit"
+            disabled={!newStopTitle.trim()}
+            aria-label="Add stop"
+            className="inline-flex items-center justify-center px-2.5 py-1.5 text-xs font-medium text-white bg-[#14532D] hover:bg-[#166534] dark:bg-[#1E6F43] dark:hover:bg-[#23824F] disabled:bg-[#E4E7EC] dark:disabled:bg-[#232933] disabled:text-[#9CA3AF] dark:disabled:text-[#647080] rounded-md transition-colors shrink-0 cursor-pointer disabled:cursor-not-allowed"
+          >
+            <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+          </button>
+        </form>
+      </div>
+
+      {/* Body */}
+      <div className="flex-1 overflow-y-auto editorial-scroll px-5 py-4">
+        {items.length === 0 ? (
+          <div className="py-10 text-left space-y-4">
+            <div className="w-9 h-9 rounded-lg bg-[#F5F6F7] dark:bg-[#1B2028] border border-[#E4E7EC] dark:border-[#272E38] flex items-center justify-center text-[#14532D] dark:text-[#6EE7B7]">
+              <Calendar className="w-4 h-4" aria-hidden="true" />
+            </div>
+            <div>
+              <h3 className="font-display text-base font-medium text-[#111827] dark:text-[#F3F5F8]">
+                No stops pinned yet
+              </h3>
+              <p className="mt-1.5 text-xs text-[#6B7280] dark:text-[#8490A0] leading-relaxed">
+                Ask the concierge for restaurants, parks, or neighborhood walks, then pin your favorites above to build your Saturday and Sunday schedule.
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={isLoading}
+              onClick={onSuggestWeekend}
+              className="inline-flex items-center justify-center px-3.5 py-2 min-h-[38px] text-xs font-medium text-[#14532D] dark:text-[#6EE7B7] bg-[#F0FDF4] dark:bg-[#14532D]/30 hover:bg-[#DCFCE7] dark:hover:bg-[#14532D]/45 border border-[#14532D]/30 dark:border-[#4ADE80]/35 rounded-md transition-colors whitespace-nowrap cursor-pointer disabled:opacity-50"
+            >
+              Suggest a full weekend
+            </button>
+          </div>
+        ) : visibleItems.length === 0 ? (
+          <div className="py-8 text-xs text-[#6B7280] dark:text-[#8490A0]">
+            No stops assigned to {dayFilter} yet. Switch a saved stop’s day below or ask Quarter for {dayFilter} ideas.
+          </div>
+        ) : (
+          <ol className="divide-y divide-[#ECEEF2] dark:divide-[#232933]">
+            {visibleItems.map((item, idx) => (
+              <li key={item.id} className="py-4 first:pt-1 space-y-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 flex items-baseline gap-2">
+                    <span className="font-mono text-[11px] tabular-nums text-[#6B7280] dark:text-[#8490A0] shrink-0">
+                      {String(idx + 1).padStart(2, '0')}
+                    </span>
+                    <a
+                      href={item.uri}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-sm font-medium text-[#111827] dark:text-[#F3F5F8] hover:text-[#14532D] dark:hover:text-[#6EE7B7] transition-colors inline-flex items-center gap-1 group leading-snug"
+                    >
+                      <span className="break-words">{item.title}</span>
+                      <ArrowUpRight
+                        className="w-3.5 h-3.5 text-[#6B7280] dark:text-[#8490A0] group-hover:text-[#14532D] dark:group-hover:text-[#6EE7B7] shrink-0"
+                        aria-hidden="true"
+                      />
+                    </a>
+                  </div>
+
+                  <div className="flex items-center gap-0.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => onMoveItem(item.id, 'up')}
+                      disabled={idx === 0}
+                      aria-label={`Move ${item.title} up`}
+                      className="p-1 text-[#6B7280] dark:text-[#8490A0] hover:text-[#111827] dark:hover:text-[#F3F5F8] disabled:opacity-30 rounded cursor-pointer disabled:cursor-not-allowed"
+                    >
+                      <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onMoveItem(item.id, 'down')}
+                      disabled={idx === visibleItems.length - 1}
+                      aria-label={`Move ${item.title} down`}
+                      className="p-1 text-[#6B7280] dark:text-[#8490A0] hover:text-[#111827] dark:hover:text-[#F3F5F8] disabled:opacity-30 rounded cursor-pointer disabled:cursor-not-allowed"
+                    >
+                      <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onRemoveItem(item.id)}
+                      aria-label={`Remove ${item.title} from weekend plan`}
+                      className="p-1 text-[#6B7280] dark:text-[#8490A0] hover:text-[#B91C1C] dark:hover:text-[#F87171] rounded cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Day & Time Slot Controls */}
+                <div className="pl-5 flex items-center gap-2">
+                  <select
+                    aria-label={`Day for ${item.title}`}
+                    value={item.day}
+                    onChange={(e) =>
+                      onUpdateItem(item.id, { day: e.target.value as PlanDay })
+                    }
+                    className="text-xs text-[#374151] dark:text-[#D4DCE7] bg-[#F8FAFC] dark:bg-[#1B2028] border border-[#E4E7EC] dark:border-[#2C333E] rounded px-2 py-1 focus:border-[#14532D] dark:focus:border-[#4ADE80] focus:outline-none cursor-pointer"
+                  >
+                    {DAYS.map((d) => (
+                      <option key={d} value={d}>
+                        {d}
+                      </option>
+                    ))}
+                  </select>
+
+                  <select
+                    aria-label={`Time slot for ${item.title}`}
+                    value={item.slot}
+                    onChange={(e) =>
+                      onUpdateItem(item.id, { slot: e.target.value as PlanSlot })
+                    }
+                    className="text-xs text-[#374151] dark:text-[#D4DCE7] bg-[#F8FAFC] dark:bg-[#1B2028] border border-[#E4E7EC] dark:border-[#2C333E] rounded px-2 py-1 focus:border-[#14532D] dark:focus:border-[#4ADE80] focus:outline-none cursor-pointer"
+                  >
+                    {SLOTS.map((s) => (
+                      <option key={s} value={s}>
+                        {s}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Personal Note */}
+                <div className="pl-5">
+                  <input
+                    type="text"
+                    value={item.note}
+                    onChange={(e) => onUpdateItem(item.id, { note: e.target.value })}
+                    placeholder="Add a note (e.g. book patio for 7 PM)..."
+                    aria-label={`Note for ${item.title}`}
+                    className="w-full text-xs text-[#4B5563] dark:text-[#A8B2C1] placeholder:text-[#9CA3AF] dark:placeholder:text-[#647080] bg-transparent border-b border-transparent hover:border-[#E4E7EC] dark:hover:border-[#2C333E] focus:border-[#14532D] dark:focus:border-[#4ADE80] focus:outline-none py-1 transition-colors"
+                  />
+                </div>
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
+
+      {/* Action Footer */}
+      {items.length > 0 && (
+        <div className="px-5 py-3.5 border-t border-[#E4E7EC] dark:border-[#252B34] bg-[#FAFAFB] dark:bg-[#11151B] space-y-2">
+          {items.length >= 2 && (
+            <button
+              type="button"
+              disabled={isLoading}
+              onClick={onOptimizePlan}
+              className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[38px] text-xs font-medium text-white bg-[#14532D] hover:bg-[#166534] dark:bg-[#1E6F43] dark:hover:bg-[#23824F] disabled:bg-[#E4E7EC] dark:disabled:bg-[#232933] disabled:text-[#6B7280] dark:disabled:text-[#647080] rounded-md transition-colors whitespace-nowrap cursor-pointer"
+            >
+              <Route className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Optimize route & timing</span>
+            </button>
+          )}
+
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={handleCopyPlan}
+              className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[36px] text-xs font-medium text-[#111827] dark:text-[#E5E9F0] bg-white dark:bg-[#1B2028] hover:bg-[#F3F4F6] dark:hover:bg-[#242B35] border border-[#D1D5DB] dark:border-[#2C333E] rounded-md transition-colors whitespace-nowrap cursor-pointer"
+            >
+              {copied ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-[#14532D] dark:text-[#6EE7B7]" aria-hidden="true" />
+                  <span>Copied</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3.5 h-3.5 text-[#6B7280] dark:text-[#8490A0]" aria-hidden="true" />
+                  <span>Copy itinerary</span>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={onClearPlan}
+              className="px-3 py-2 min-h-[36px] text-xs font-medium text-[#6B7280] dark:text-[#8490A0] hover:text-[#B91C1C] dark:hover:text-[#F87171] transition-colors whitespace-nowrap cursor-pointer"
+            >
+              Clear
+            </button>
+          </div>
+        </div>
+      )}
+    </aside>
+  );
+}

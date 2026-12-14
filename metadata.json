@@ -1,0 +1,6 @@
+{
+  "name": "Quarter",
+  "description": "Conversational local weekend concierge powered by real-time Google Maps data for restaurants, parks, and neighborhood activities.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
