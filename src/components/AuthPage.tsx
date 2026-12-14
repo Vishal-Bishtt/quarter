@@ -11,20 +11,11 @@ import {
   RefreshCw,
   Sun,
 } from 'lucide-react';
-import {
-  createUserWithEmailAndPassword,
-  sendEmailVerification,
-  sendPasswordResetEmail,
-  signInWithEmailAndPassword,
-  signInWithPopup,
-  signOut,
-  updateProfile,
-  type User,
-} from 'firebase/auth';
+import type { User } from '@supabase/supabase-js';
 import { motion } from 'motion/react';
 import { useState } from 'react';
 import { HERO_PROMENADE_IMAGE } from '../data/presets.ts';
-import { auth, googleProvider } from '../lib/firebase.ts';
+import { getAuthRedirectUrl, isSupabaseConfigured, supabase } from '../lib/supabase.ts';
 import type { ThemeMode } from '../types/concierge.ts';
 
 interface AuthPageProps {
@@ -64,35 +55,34 @@ async function checkAuthRateLimit(
   }
 }
 
-function mapFirebaseAuthError(error: unknown): string {
-  const code = (error as { code?: string })?.code ?? '';
-  switch (code) {
-    case 'auth/popup-closed-by-user':
-    case 'auth/cancelled-popup-request':
-      return 'Sign-in window was closed before completing.';
-    case 'auth/popup-blocked':
-      return 'Your browser blocked the sign-in popup. Please allow popups for this site and try again.';
-    case 'auth/invalid-email':
-      return 'Please enter a valid email address.';
-    case 'auth/user-disabled':
-      return 'This account has been disabled.';
-    case 'auth/user-not-found':
-    case 'auth/wrong-password':
-    case 'auth/invalid-credential':
-      return 'Incorrect email or password. Please check your details and try again.';
-    case 'auth/email-already-in-use':
-      return 'An account with this email already exists. Try signing in instead.';
-    case 'auth/weak-password':
-      return 'Please choose a stronger password with at least 6 characters.';
-    case 'auth/too-many-requests':
-      return 'Too many failed attempts. Please wait a few minutes before trying again.';
-    case 'auth/operation-not-allowed':
-      return 'Email/password sign-in is not yet enabled in your Firebase Console (Authentication > Sign-in method > Email/Password). You can continue with Google right now.';
-    default:
-      return error instanceof Error
-        ? error.message
-        : 'Unable to complete authentication right now. Please try again.';
+function mapSupabaseAuthError(error: unknown): string {
+  const message =
+    error instanceof Error
+      ? error.message
+      : typeof (error as { message?: unknown })?.message === 'string'
+        ? String((error as { message: string }).message)
+        : '';
+
+  const lower = message.toLowerCase();
+  if (lower.includes('invalid login credentials')) {
+    return 'Incorrect email or password. Please check your details and try again.';
   }
+  if (lower.includes('email not confirmed')) {
+    return 'Please verify your email address using the link we sent to your inbox.';
+  }
+  if (lower.includes('user already registered') || lower.includes('already been registered')) {
+    return 'An account with this email already exists. Try signing in instead.';
+  }
+  if (lower.includes('password should be at least')) {
+    return 'Please choose a stronger password with at least 6 characters.';
+  }
+  if (lower.includes('rate limit') || lower.includes('too many requests')) {
+    return 'Too many attempts. Please wait a few minutes before trying again.';
+  }
+  if (lower.includes('provider is not enabled')) {
+    return 'Google sign-in is not yet enabled in Supabase Authentication > Providers > Google.';
+  }
+  return message || 'Unable to complete authentication right now. Please try again.';
 }
 
 export function AuthPage({
@@ -115,6 +105,13 @@ export function AuthPage({
     setInfoMessage(null);
     setBusy('google');
 
+    if (!isSupabaseConfigured) {
+      setErrorMessage(
+        'Supabase is not configured yet. Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to your environment.'
+      );
+      return;
+    }
+
     try {
       const limitErr = await checkAuthRateLimit('google');
       if (limitErr) {
@@ -122,9 +119,18 @@ export function AuthPage({
         return;
       }
 
-      await signInWithPopup(auth, googleProvider);
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: getAuthRedirectUrl(),
+          queryParams: {
+            prompt: 'select_account',
+          },
+        },
+      });
+      if (error) throw error;
     } catch (error) {
-      setErrorMessage(mapFirebaseAuthError(error));
+      setErrorMessage(mapSupabaseAuthError(error));
     } finally {
       setBusy(null);
     }
@@ -134,6 +140,13 @@ export function AuthPage({
     e.preventDefault();
     setErrorMessage(null);
     setInfoMessage(null);
+
+    if (!isSupabaseConfigured) {
+      setErrorMessage(
+        'Supabase is not configured yet. Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to your environment.'
+      );
+      return;
+    }
 
     const trimmedEmail = email.trim();
     if (!trimmedEmail || !password) {
@@ -155,26 +168,30 @@ export function AuthPage({
       }
 
       if (mode === 'signup') {
-        const credential = await createUserWithEmailAndPassword(
-          auth,
-          trimmedEmail,
-          password
-        );
         const trimmedName = name.trim();
-        if (trimmedName) {
-          await updateProfile(credential.user, {
-            displayName: trimmedName.slice(0, 120),
-          });
+        const { data, error } = await supabase.auth.signUp({
+          email: trimmedEmail,
+          password,
+          options: {
+            emailRedirectTo: getAuthRedirectUrl(),
+            data: trimmedName ? { full_name: trimmedName.slice(0, 120) } : undefined,
+          },
+        });
+        if (error) throw error;
+        if (data.user && !data.session) {
+          setInfoMessage(
+            'Account created. Check your inbox for the verification link to unlock your workspace.'
+          );
         }
-        await sendEmailVerification(credential.user);
-        setInfoMessage(
-          'Account created. Check your inbox for the verification link to unlock your workspace.'
-        );
       } else {
-        await signInWithEmailAndPassword(auth, trimmedEmail, password);
+        const { error } = await supabase.auth.signInWithPassword({
+          email: trimmedEmail,
+          password,
+        });
+        if (error) throw error;
       }
     } catch (error) {
-      setErrorMessage(mapFirebaseAuthError(error));
+      setErrorMessage(mapSupabaseAuthError(error));
     } finally {
       setBusy(null);
     }
@@ -198,31 +215,41 @@ export function AuthPage({
         return;
       }
 
-      await sendPasswordResetEmail(auth, trimmedEmail);
+      const { error } = await supabase.auth.resetPasswordForEmail(trimmedEmail, {
+        redirectTo: getAuthRedirectUrl(),
+      });
+      if (error) throw error;
       setInfoMessage('If an account exists for that email, a password reset link has been sent.');
     } catch (error) {
-      setErrorMessage(mapFirebaseAuthError(error));
+      setErrorMessage(mapSupabaseAuthError(error));
     } finally {
       setBusy(null);
     }
   };
 
   const handleResendVerification = async () => {
-    if (!unverifiedUser) return;
+    if (!unverifiedUser?.email) return;
     setErrorMessage(null);
     setInfoMessage(null);
     setBusy('verify');
 
     try {
-      const limitErr = await checkAuthRateLimit('reset', unverifiedUser.email ?? undefined);
+      const limitErr = await checkAuthRateLimit('reset', unverifiedUser.email);
       if (limitErr) {
         setErrorMessage(limitErr);
         return;
       }
-      await sendEmailVerification(unverifiedUser);
+      const { error } = await supabase.auth.resend({
+        type: 'signup',
+        email: unverifiedUser.email,
+        options: {
+          emailRedirectTo: getAuthRedirectUrl(),
+        },
+      });
+      if (error) throw error;
       setInfoMessage('Verification email sent. Please check your inbox and spam folder.');
     } catch (error) {
-      setErrorMessage(mapFirebaseAuthError(error));
+      setErrorMessage(mapSupabaseAuthError(error));
     } finally {
       setBusy(null);
     }
@@ -235,7 +262,7 @@ export function AuthPage({
     try {
       await onRefreshVerifiedUser();
     } catch (error) {
-      setErrorMessage(mapFirebaseAuthError(error));
+      setErrorMessage(mapSupabaseAuthError(error));
     } finally {
       setBusy(null);
     }
@@ -320,6 +347,20 @@ export function AuthPage({
                     </p>
                   </div>
 
+                  {!isSupabaseConfigured && (
+                    <div
+                      role="alert"
+                      className="flex items-start gap-2.5 p-3 rounded-lg bg-[#FEF2F2] dark:bg-[#7F1D1D]/25 border border-[#FECACA] dark:border-[#7F1D1D]/50 text-xs text-[#991B1B] dark:text-[#FCA5A5] leading-relaxed"
+                    >
+                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                      <span>
+                        Supabase environment variables are missing. Set{' '}
+                        <code className="font-mono">VITE_SUPABASE_URL</code> and{' '}
+                        <code className="font-mono">VITE_SUPABASE_PUBLISHABLE_KEY</code> in Vercel.
+                      </span>
+                    </div>
+                  )}
+
                   {errorMessage && (
                     <div
                       role="alert"
@@ -377,7 +418,7 @@ export function AuthPage({
                   <div className="pt-3 border-t border-[#ECEEF2] dark:border-[#232933]">
                     <button
                       type="button"
-                      onClick={() => void signOut(auth)}
+                      onClick={() => void supabase.auth.signOut()}
                       className="inline-flex items-center gap-1.5 text-xs font-medium text-[#6B7280] dark:text-[#8490A0] hover:text-[#111827] dark:hover:text-[#F3F5F8] cursor-pointer"
                     >
                       <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
@@ -468,6 +509,20 @@ export function AuthPage({
                     </span>
                     <div className="flex-1 border-t border-[#ECEEF2] dark:border-[#232933]" />
                   </div>
+
+                  {!isSupabaseConfigured && (
+                    <div
+                      role="alert"
+                      className="flex items-start gap-2.5 p-3 rounded-lg bg-[#FEF2F2] dark:bg-[#7F1D1D]/25 border border-[#FECACA] dark:border-[#7F1D1D]/50 text-xs text-[#991B1B] dark:text-[#FCA5A5] leading-relaxed"
+                    >
+                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                      <span>
+                        Supabase environment variables are missing. Set{' '}
+                        <code className="font-mono">VITE_SUPABASE_URL</code> and{' '}
+                        <code className="font-mono">VITE_SUPABASE_PUBLISHABLE_KEY</code> in Vercel.
+                      </span>
+                    </div>
+                  )}
 
                   {errorMessage && (
                     <div

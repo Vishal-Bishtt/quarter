@@ -1,18 +1,4 @@
-import type { User } from 'firebase/auth';
-import {
-  Timestamp,
-  collection,
-  deleteDoc,
-  doc,
-  getDoc,
-  getDocs,
-  limit,
-  query,
-  serverTimestamp,
-  setDoc,
-  updateDoc,
-  where,
-} from 'firebase/firestore';
+import type { User } from '@supabase/supabase-js';
 import type {
   BudgetTier,
   ChatMessage,
@@ -20,7 +6,7 @@ import type {
   ItineraryItem,
   WeekendBrief,
 } from '../types/concierge.ts';
-import { OperationType, db, handleFirestoreError } from './firebase.ts';
+import { getUserDisplayName, supabase } from './supabase.ts';
 
 export const MAX_STORED_CHATS = 5;
 const MAX_MESSAGES_PER_CHAT = 60;
@@ -123,16 +109,9 @@ function sanitizeMessages(messages: ChatMessage[]): Record<string, unknown>[] {
 }
 
 function toEpochMs(value: unknown): number {
-  if (value instanceof Timestamp) {
-    return value.toMillis();
-  }
-  if (
-    value &&
-    typeof value === 'object' &&
-    'toMillis' in value &&
-    typeof (value as { toMillis: () => number }).toMillis === 'function'
-  ) {
-    return (value as { toMillis: () => number }).toMillis();
+  if (typeof value === 'string') {
+    const parsed = Date.parse(value);
+    if (!Number.isNaN(parsed)) return parsed;
   }
   return Date.now();
 }
@@ -149,20 +128,20 @@ export async function ensureUserProfile(
   user: User,
   defaultBrief: WeekendBrief
 ): Promise<{ brief: WeekendBrief; itinerary: ItineraryItem[] }> {
-  const uid = user.uid;
-  const userPath = `users/${uid}`;
-  const userRef = doc(db, 'users', uid);
+  const uid = user.id;
 
-  let snap;
-  try {
-    snap = await getDoc(userRef);
-  } catch (error) {
-    handleFirestoreError(error, OperationType.GET, userPath);
+  const { data: existing, error: selectError } = await supabase
+    .from('user_profiles')
+    .select('brief, itinerary')
+    .eq('id', uid)
+    .maybeSingle();
+
+  if (selectError) {
+    throw new Error(selectError.message);
   }
 
-  if (snap.exists()) {
-    const data = snap.data();
-    const rawBrief = (data.brief as Partial<WeekendBrief> | undefined) ?? {};
+  if (existing) {
+    const rawBrief = (existing.brief as Partial<WeekendBrief> | null) ?? {};
     const normalizedBudget =
       (rawBrief.budget && LEGACY_BUDGET_MAP[rawBrief.budget]) || defaultBrief.budget;
 
@@ -172,29 +151,26 @@ export async function ensureUserProfile(
         ...rawBrief,
         budget: normalizedBudget,
       },
-      itinerary: Array.isArray(data.itinerary)
-        ? (data.itinerary as ItineraryItem[])
+      itinerary: Array.isArray(existing.itinerary)
+        ? (existing.itinerary as ItineraryItem[])
         : [],
     };
   }
 
   const initialPayload = {
-    uid,
+    id: uid,
     email: (user.email ?? '').slice(0, MAX_EMAIL_LEN),
-    displayName: (user.displayName ?? user.email?.split('@')[0] ?? 'Quarter Guest').slice(
-      0,
-      MAX_DISPLAY_NAME_LEN
-    ),
+    display_name: getUserDisplayName(user).slice(0, MAX_DISPLAY_NAME_LEN),
     brief: sanitizeBrief(defaultBrief),
     itinerary: [],
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
   };
 
-  try {
-    await setDoc(userRef, initialPayload);
-  } catch (error) {
-    handleFirestoreError(error, OperationType.CREATE, userPath);
+  const { error: insertError } = await supabase
+    .from('user_profiles')
+    .upsert(initialPayload, { onConflict: 'id' });
+
+  if (insertError) {
+    throw new Error(insertError.message);
   }
 
   return {
@@ -211,51 +187,45 @@ export async function saveUserWorkspace(
   itinerary: ItineraryItem[]
 ): Promise<void> {
   if (!VALID_ID_REGEX.test(uid)) return;
-  const userPath = `users/${uid}`;
-  const userRef = doc(db, 'users', uid);
 
-  try {
-    await updateDoc(userRef, {
+  const { error } = await supabase
+    .from('user_profiles')
+    .update({
       email: email.slice(0, MAX_EMAIL_LEN),
-      displayName: displayName.slice(0, MAX_DISPLAY_NAME_LEN),
+      display_name: displayName.slice(0, MAX_DISPLAY_NAME_LEN),
       brief: sanitizeBrief(brief),
       itinerary: sanitizeItinerary(itinerary),
-      updatedAt: serverTimestamp(),
-    });
-  } catch (error) {
-    handleFirestoreError(error, OperationType.UPDATE, userPath);
+    })
+    .eq('id', uid);
+
+  if (error) {
+    throw new Error(error.message);
   }
 }
 
 export async function loadRecentChats(uid: string): Promise<ChatSessionRecord[]> {
   if (!VALID_ID_REGEX.test(uid)) return [];
-  const chatsPath = `users/${uid}/chats`;
 
-  try {
-    const q = query(
-      collection(db, 'users', uid, 'chats'),
-      where('userId', '==', uid),
-      limit(15)
-    );
-    const snap = await getDocs(q);
-    const sessions: ChatSessionRecord[] = snap.docs.map((docSnap) => {
-      const data = docSnap.data();
-      return {
-        id: docSnap.id,
-        userId: String(data.userId ?? uid),
-        title: String(data.title ?? 'Weekend chat'),
-        briefSummary: String(data.briefSummary ?? ''),
-        messages: Array.isArray(data.messages) ? (data.messages as ChatMessage[]) : [],
-        createdAtMs: toEpochMs(data.createdAt),
-        updatedAtMs: toEpochMs(data.updatedAt),
-      };
-    });
+  const { data, error } = await supabase
+    .from('chat_sessions')
+    .select('id, user_id, title, brief_summary, messages, created_at, updated_at')
+    .eq('user_id', uid)
+    .order('updated_at', { ascending: false })
+    .limit(MAX_STORED_CHATS);
 
-    sessions.sort((a, b) => b.updatedAtMs - a.updatedAtMs);
-    return sessions.slice(0, MAX_STORED_CHATS);
-  } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, chatsPath);
+  if (error) {
+    throw new Error(error.message);
   }
+
+  return (data ?? []).map((row) => ({
+    id: String(row.id),
+    userId: String(row.user_id ?? uid),
+    title: String(row.title ?? 'Weekend chat'),
+    briefSummary: String(row.brief_summary ?? ''),
+    messages: Array.isArray(row.messages) ? (row.messages as ChatMessage[]) : [],
+    createdAtMs: toEpochMs(row.created_at),
+    updatedAtMs: toEpochMs(row.updated_at),
+  }));
 }
 
 export async function upsertChatSession(
@@ -269,82 +239,81 @@ export async function upsertChatSession(
   }
 ): Promise<void> {
   if (!VALID_ID_REGEX.test(uid) || !VALID_ID_REGEX.test(params.id)) return;
-  const chatPath = `users/${uid}/chats/${params.id}`;
-  const chatRef = doc(db, 'users', uid, 'chats', params.id);
 
   const safeTitle = (params.title.trim() || 'Weekend chat').slice(0, MAX_TITLE_LEN);
   const safeBriefSummary = params.briefSummary.slice(0, MAX_BRIEF_SUMMARY_LEN);
   const safeMessages = sanitizeMessages(params.messages);
 
   if (params.isNew) {
-    try {
-      await setDoc(chatRef, {
-        id: params.id,
-        userId: uid,
-        title: safeTitle,
-        briefSummary: safeBriefSummary,
-        messages: safeMessages,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    } catch (error) {
-      handleFirestoreError(error, OperationType.CREATE, chatPath);
+    const { error } = await supabase.from('chat_sessions').insert({
+      id: params.id,
+      user_id: uid,
+      title: safeTitle,
+      brief_summary: safeBriefSummary,
+      messages: safeMessages,
+    });
+
+    if (error) {
+      throw new Error(error.message);
     }
 
     await pruneExcessChats(uid, params.id);
   } else {
-    try {
-      await updateDoc(chatRef, {
+    const { error } = await supabase
+      .from('chat_sessions')
+      .update({
         title: safeTitle,
-        briefSummary: safeBriefSummary,
+        brief_summary: safeBriefSummary,
         messages: safeMessages,
-        updatedAt: serverTimestamp(),
-      });
-    } catch (error) {
-      handleFirestoreError(error, OperationType.UPDATE, chatPath);
+      })
+      .eq('id', params.id)
+      .eq('user_id', uid);
+
+    if (error) {
+      throw new Error(error.message);
     }
   }
 }
 
 async function pruneExcessChats(uid: string, keepChatId: string): Promise<void> {
-  const chatsPath = `users/${uid}/chats`;
-  try {
-    const q = query(
-      collection(db, 'users', uid, 'chats'),
-      where('userId', '==', uid),
-      limit(15)
-    );
-    const snap = await getDocs(q);
-    if (snap.docs.length <= MAX_STORED_CHATS) return;
+  const { data, error } = await supabase
+    .from('chat_sessions')
+    .select('id, updated_at')
+    .eq('user_id', uid)
+    .order('updated_at', { ascending: false })
+    .limit(15);
 
-    const sorted = snap.docs
-      .map((d) => ({
-        id: d.id,
-        updatedAtMs: toEpochMs(d.data().updatedAt),
-      }))
-      .sort((a, b) => b.updatedAtMs - a.updatedAtMs);
+  if (error || !data || data.length <= MAX_STORED_CHATS) return;
 
-    const toKeep = new Set<string>([keepChatId]);
-    for (const item of sorted) {
-      if (toKeep.size >= MAX_STORED_CHATS) break;
-      toKeep.add(item.id);
-    }
-
-    const toDelete = sorted.filter((item) => !toKeep.has(item.id));
-    await Promise.all(
-      toDelete.map((item) => deleteDoc(doc(db, 'users', uid, 'chats', item.id)))
-    );
-  } catch (error) {
-    handleFirestoreError(error, OperationType.DELETE, chatsPath);
+  const toKeep = new Set<string>([keepChatId]);
+  for (const row of data) {
+    if (toKeep.size >= MAX_STORED_CHATS) break;
+    toKeep.add(String(row.id));
   }
+
+  const toDeleteIds = data
+    .map((row) => String(row.id))
+    .filter((id) => !toKeep.has(id));
+
+  if (toDeleteIds.length === 0) return;
+
+  await supabase
+    .from('chat_sessions')
+    .delete()
+    .eq('user_id', uid)
+    .in('id', toDeleteIds);
 }
 
 export async function deleteChatSession(uid: string, chatId: string): Promise<void> {
   if (!VALID_ID_REGEX.test(uid) || !VALID_ID_REGEX.test(chatId)) return;
-  const chatPath = `users/${uid}/chats/${chatId}`;
-  try {
-    await deleteDoc(doc(db, 'users', uid, 'chats', chatId));
-  } catch (error) {
-    handleFirestoreError(error, OperationType.DELETE, chatPath);
+
+  const { error } = await supabase
+    .from('chat_sessions')
+    .delete()
+    .eq('id', chatId)
+    .eq('user_id', uid);
+
+  if (error) {
+    throw new Error(error.message);
   }
 }

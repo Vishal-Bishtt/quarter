@@ -1,4 +1,4 @@
-import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
+import type { User } from '@supabase/supabase-js';
 import { Loader2 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -9,7 +9,7 @@ import { ItineraryPanel } from './components/ItineraryPanel.tsx';
 import { MobileBottomNav, TopBar, type ActivePanel } from './components/TopBar.tsx';
 import { WelcomeSplash } from './components/WelcomeSplash.tsx';
 import { DEFAULT_BRIEF, formatBriefSummary, getGroupSummary } from './data/presets.ts';
-import { auth } from './lib/firebase.ts';
+import { getUserDisplayName, supabase } from './lib/supabase.ts';
 import {
   MAX_STORED_CHATS,
   deleteChatSession,
@@ -18,7 +18,7 @@ import {
   loadRecentChats,
   saveUserWorkspace,
   upsertChatSession,
-} from './lib/firestoreStore.ts';
+} from './lib/supabaseStore.ts';
 import type {
   ChatMessage,
   ChatSessionRecord,
@@ -134,11 +134,14 @@ export default function App() {
     }
   }, [selectedModel]);
 
-  // Subscribe to Firebase Auth state
+  // Subscribe to Supabase Auth state
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
+    let active = true;
+
+    const applySessionUser = (user: User | null) => {
+      if (!active) return;
       setCurrentUser(user);
-      setEmailVerified(Boolean(user?.emailVerified));
+      setEmailVerified(Boolean(user?.email_confirmed_at || user?.confirmed_at));
       setAuthReady(true);
 
       if (!user) {
@@ -152,8 +155,22 @@ export default function App() {
         setRateLimit(null);
         setWorkspaceLoading(false);
       }
+    };
+
+    void supabase.auth.getSession().then(({ data }) => {
+      applySessionUser(data.session?.user ?? null);
     });
-    return () => unsubscribe();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      applySessionUser(session?.user ?? null);
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   // Fetch public concierge config (provider & models)
@@ -183,23 +200,25 @@ export default function App() {
     };
   }, []);
 
-  // Hydrate Firestore profile, last 5 chats, and hourly rate-limit once verified user signs in
+  // Hydrate Supabase profile, last 5 chats, and hourly rate-limit once verified user signs in
   useEffect(() => {
     if (!currentUser || !emailVerified) return;
-    if (hydratedUidRef.current === currentUser.uid) return;
+    if (hydratedUidRef.current === currentUser.id) return;
 
     let cancelled = false;
     setWorkspaceLoading(true);
 
     const hydrate = async () => {
       try {
-        const [profile, recentChats, idToken] = await Promise.all([
+        const [profile, recentChats, sessionResult] = await Promise.all([
           ensureUserProfile(currentUser, DEFAULT_BRIEF),
-          loadRecentChats(currentUser.uid),
-          currentUser.getIdToken(),
+          loadRecentChats(currentUser.id),
+          supabase.auth.getSession(),
         ]);
 
         if (cancelled) return;
+
+        const accessToken = sessionResult.data.session?.access_token;
 
         setBrief(profile.brief);
         setItinerary(profile.itinerary);
@@ -210,20 +229,22 @@ export default function App() {
           brief: profile.brief,
           itinerary: profile.itinerary,
         });
-        hydratedUidRef.current = currentUser.uid;
+        hydratedUidRef.current = currentUser.id;
 
-        try {
-          const quotaRes = await fetch('/api/concierge/rate-limit', {
-            headers: { Authorization: `Bearer ${idToken}` },
-          });
-          if (quotaRes.ok && !cancelled) {
-            const quotaData = (await quotaRes.json()) as { rateLimit?: RateLimitInfo };
-            if (quotaData.rateLimit) {
-              setRateLimit(quotaData.rateLimit);
+        if (accessToken) {
+          try {
+            const quotaRes = await fetch('/api/concierge/rate-limit', {
+              headers: { Authorization: `Bearer ${accessToken}` },
+            });
+            if (quotaRes.ok && !cancelled) {
+              const quotaData = (await quotaRes.json()) as { rateLimit?: RateLimitInfo };
+              if (quotaData.rateLimit) {
+                setRateLimit(quotaData.rateLimit);
+              }
             }
+          } catch {
+            // Non-fatal; quota will populate on first chat request
           }
-        } catch {
-          // Non-fatal; quota will populate on first chat request
         }
       } catch (error) {
         if (!cancelled && error instanceof Error) {
@@ -243,19 +264,18 @@ export default function App() {
     };
   }, [currentUser, emailVerified]);
 
-  // Debounced workspace persistence to Firestore (>= 1200ms, skips no-op writes)
+  // Debounced workspace persistence to Supabase (>= 1200ms, skips no-op writes)
   useEffect(() => {
     if (!currentUser || !emailVerified) return;
-    if (hydratedUidRef.current !== currentUser.uid) return;
+    if (hydratedUidRef.current !== currentUser.id) return;
 
     const snapshot = JSON.stringify({ brief, itinerary });
     if (snapshot === lastSavedWorkspaceRef.current) return;
 
     const timer = window.setTimeout(() => {
-      const uid = currentUser.uid;
+      const uid = currentUser.id;
       const email = currentUser.email ?? '';
-      const displayName =
-        currentUser.displayName ?? currentUser.email?.split('@')[0] ?? 'Quarter Guest';
+      const displayName = getUserDisplayName(currentUser);
 
       void saveUserWorkspace(uid, email, displayName, brief, itinerary)
         .then(() => {
@@ -272,16 +292,14 @@ export default function App() {
   }, [brief, itinerary, currentUser, emailVerified]);
 
   const handleRefreshVerifiedUser = useCallback(async () => {
-    const user = auth.currentUser;
-    if (!user) return;
-    await user.reload();
-    await user.getIdToken(true);
-    setCurrentUser(auth.currentUser);
-    setEmailVerified(Boolean(auth.currentUser?.emailVerified));
+    const { data: refreshed } = await supabase.auth.refreshSession();
+    const user = refreshed.user ?? (await supabase.auth.getUser()).data.user ?? null;
+    setCurrentUser(user);
+    setEmailVerified(Boolean(user?.email_confirmed_at || user?.confirmed_at));
   }, []);
 
   const handleSignOut = useCallback(async () => {
-    await signOut(auth);
+    await supabase.auth.signOut();
   }, []);
 
   const savedPlaceIds = useMemo(() => {
@@ -364,12 +382,16 @@ export default function App() {
     setIsLoading(true);
 
     try {
-      const idToken = await currentUser.getIdToken();
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData.session?.access_token;
+      if (!accessToken) {
+        throw new Error('Your session expired. Please sign in again.');
+      }
       const response = await fetch('/api/concierge/chat', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${idToken}`,
+          Authorization: `Bearer ${accessToken}`,
         },
         body: JSON.stringify({
           message: trimmed,
@@ -414,7 +436,7 @@ export default function App() {
 
       try {
         await persistChatUpdate(
-          currentUser.uid,
+          currentUser.id,
           targetChatId,
           isNewChat,
           completedMessages,
@@ -569,7 +591,7 @@ export default function App() {
       setActiveChatId(null);
       setMessages([]);
     }
-    void deleteChatSession(currentUser.uid, chatId).catch((error) => {
+    void deleteChatSession(currentUser.id, chatId).catch((error) => {
       if (error instanceof Error) {
         setFatalError(error);
       }
@@ -597,10 +619,7 @@ export default function App() {
   };
 
   const isAuthenticated = Boolean(currentUser && emailVerified);
-  const userLabel =
-    currentUser?.displayName ||
-    currentUser?.email?.split('@')[0] ||
-    'Quarter Member';
+  const userLabel = getUserDisplayName(currentUser);
   const userEmail = currentUser?.email ?? '';
 
   return (
