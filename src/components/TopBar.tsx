@@ -1,18 +1,16 @@
-import { Calendar, Compass, Plus, SlidersHorizontal } from 'lucide-react';
+import { Calendar, Compass, SlidersHorizontal } from 'lucide-react';
 
 export type ActivePanel = 'concierge' | 'plan' | 'brief';
 
 interface TopBarProps {
   activePanel: ActivePanel;
   onSelectPanel: (panel: ActivePanel) => void;
-  onStartNewChat: () => void;
   planCount: number;
 }
 
 export function TopBar({
   activePanel,
   onSelectPanel,
-  onStartNewChat,
   planCount,
 }: TopBarProps) {
   return (
@@ -83,18 +81,7 @@ export function TopBar({
           </button>
         </nav>
 
-        {/* Zone 3: Single Primary Action (+ Start a new chat) */}
-        <div className="flex items-center shrink-0">
-          <button
-            type="button"
-            onClick={onStartNewChat}
-            aria-label="Start a new chat"
-            title="Start a new chat"
-            className="inline-flex items-center justify-center w-9 h-9 md:w-10 md:h-10 text-white bg-[#14532D] hover:bg-[#166534] dark:bg-[#1E6F43] dark:hover:bg-[#23824F] rounded-lg transition-colors duration-150 shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#14532D] dark:focus-visible:outline-[#4ADE80]"
-          >
-            <Plus className="w-4 h-4 md:w-[18px] md:h-[18px]" aria-hidden="true" />
-          </button>
-        </div>
+        <div className="hidden md:block w-16 shrink-0" aria-hidden="true" />
       </div>
     </header>
   );

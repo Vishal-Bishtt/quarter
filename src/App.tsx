@@ -659,7 +659,6 @@ export default function App() {
           <TopBar
             activePanel={activePanel}
             onSelectPanel={setActivePanel}
-            onStartNewChat={handleStartNewChat}
             planCount={itinerary.length}
           />
 
