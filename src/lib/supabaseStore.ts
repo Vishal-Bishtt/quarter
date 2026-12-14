@@ -101,6 +101,11 @@ function sanitizeMessages(messages: ChatMessage[]): Record<string, unknown>[] {
             : [],
         };
         if (p.placeId) placeObj.placeId = String(p.placeId).slice(0, 160);
+        if (p.imageUrl) placeObj.imageUrl = String(p.imageUrl).slice(0, 1024);
+        if (p.address) placeObj.address = String(p.address).slice(0, 200);
+        if (typeof p.rating === 'number' && Number.isFinite(p.rating)) {
+          placeObj.rating = p.rating;
+        }
         return placeObj;
       });
     }

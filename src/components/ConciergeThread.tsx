@@ -2,14 +2,18 @@ import {
   AlertCircle,
   ArrowRight,
   ArrowUp,
+  Bookmark,
+  Check,
   ChevronDown,
   Compass,
+  ExternalLink,
   History,
   MapPin,
   MessageSquare,
   Moon,
   Plus,
   RefreshCw,
+  Star,
   Sun,
   Trash2,
 } from 'lucide-react';
@@ -28,6 +32,7 @@ import type {
   ConciergeProvider,
   GroqModelOption,
   GroundedPlace,
+  NeighborhoodPhotosResponse,
   RateLimitInfo,
   ThemeMode,
   WeekendBrief,
@@ -72,6 +77,10 @@ function EditorialImage({
 }) {
   const [failed, setFailed] = useState(false);
 
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
   if (failed) {
     return (
       <div
@@ -92,6 +101,66 @@ function EditorialImage({
       className={className}
     />
   );
+}
+
+interface AssistantSection {
+  markdown: string;
+  place?: GroundedPlace;
+}
+
+function normalizeMatchText(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/[*_`[\]()]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function splitAssistantSections(
+  markdown: string,
+  places: GroundedPlace[]
+): { sections: AssistantSection[]; unmatchedPlaces: GroundedPlace[] } {
+  if (!places || places.length === 0) {
+    return { sections: [{ markdown }], unmatchedPlaces: [] };
+  }
+
+  const lines = markdown.split(/\r?\n/);
+  const blocks: string[] = [];
+  let current: string[] = [];
+
+  const isSectionStart = (line: string) =>
+    /^\s*(?:#{1,4}\s+|\*\*\s*\d+\.\s+|\d+\.\s+\*\*|\d+\.\s+[A-Z])/.test(line);
+
+  for (const line of lines) {
+    if (isSectionStart(line) && current.length > 0) {
+      blocks.push(current.join('\n').trim());
+      current = [line];
+    } else {
+      current.push(line);
+    }
+  }
+  if (current.length > 0) {
+    blocks.push(current.join('\n').trim());
+  }
+
+  const usedPlaceIds = new Set<string>();
+  const sections: AssistantSection[] = blocks
+    .filter(Boolean)
+    .map((block) => {
+      const firstLine = normalizeMatchText(block.split(/\r?\n/, 1)[0] || '');
+      const matched = places.find((p) => {
+        if (usedPlaceIds.has(p.id) || !p.imageUrl) return false;
+        const normalizedTitle = normalizeMatchText(p.title);
+        return normalizedTitle.length >= 3 && firstLine.includes(normalizedTitle);
+      });
+      if (matched) {
+        usedPlaceIds.add(matched.id);
+      }
+      return { markdown: block, place: matched };
+    });
+
+  const unmatchedPlaces = places.filter((p) => !usedPlaceIds.has(p.id));
+  return { sections, unmatchedPlaces };
 }
 
 export function ConciergeThread({
@@ -119,8 +188,43 @@ export function ConciergeThread({
 }: ConciergeThreadProps) {
   const [draft, setDraft] = useState('');
   const [mobileChatsOpen, setMobileChatsOpen] = useState(false);
+  const [neighborhoodPhotos, setNeighborhoodPhotos] =
+    useState<NeighborhoodPhotosResponse | null>(null);
   const scrollEndRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  useEffect(() => {
+    const area = brief.neighborhood.trim();
+    if (!area) {
+      setNeighborhoodPhotos(null);
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      const params = new URLSearchParams({ neighborhood: area });
+      if (brief.coordinates) {
+        params.set('lat', String(brief.coordinates.latitude));
+        params.set('lng', String(brief.coordinates.longitude));
+      }
+
+      fetch(`/api/maps/neighborhood-photos?${params.toString()}`, {
+        signal: controller.signal,
+      })
+        .then((res) => (res.ok ? (res.json() as Promise<NeighborhoodPhotosResponse>) : null))
+        .then((data) => {
+          if (data) setNeighborhoodPhotos(data);
+        })
+        .catch(() => {
+          // Ignore aborted or transient photo lookups
+        });
+    }, 450);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [brief.neighborhood, brief.coordinates?.latitude, brief.coordinates?.longitude]);
 
   const isRateLimited = rateLimit !== null && rateLimit.remaining <= 0;
   const resetMinutes =
@@ -285,12 +389,30 @@ export function ConciergeThread({
             {/* Hero Editorial Frame (auto-expands safely on narrow screens so text never clips) */}
             <section className="relative overflow-hidden rounded-xl border border-[#E4E7EC] dark:border-[#252B34] bg-[#111827] min-h-[235px] sm:min-h-[268px] md:min-h-[290px]">
               <EditorialImage
-                src={HERO_PROMENADE_IMAGE}
-                alt="Sunlit urban neighborhood promenade lined with outdoor cafes and lush trees"
+                src={neighborhoodPhotos?.hero?.imageUrl || HERO_PROMENADE_IMAGE}
+                alt={
+                  neighborhoodPhotos?.hero?.placeName
+                    ? `${neighborhoodPhotos.hero.placeName} in ${brief.neighborhood.trim() || 'your area'}`
+                    : 'Sunlit urban neighborhood promenade lined with outdoor cafes and lush trees'
+                }
                 fallbackTitle="Local Weekend Concierge"
-                className="absolute inset-0 w-full h-full object-cover"
+                className="absolute inset-0 w-full h-full object-cover transition-opacity duration-300"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/15" />
+              {neighborhoodPhotos?.hero?.mapsUri && (
+                <a
+                  href={neighborhoodPhotos.hero.mapsUri}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="absolute top-3 right-3 z-20 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/55 hover:bg-black/75 backdrop-blur-xs text-[11px] text-white/90 border border-white/15 transition-colors"
+                >
+                  <MapPin className="w-3 h-3 text-[#6EE7B7]" aria-hidden="true" />
+                  <span className="max-w-[180px] truncate">
+                    {neighborhoodPhotos.hero.placeName}
+                  </span>
+                  <ExternalLink className="w-2.5 h-2.5 opacity-75" aria-hidden="true" />
+                </a>
+              )}
               <div className="relative z-10 flex flex-col justify-end min-h-[235px] sm:min-h-[268px] md:min-h-[290px] p-4 sm:p-6 md:p-7 text-white">
                 <p className="text-xs text-white/80 font-medium mb-1.5 truncate">
                   {brief.neighborhood.trim() || 'Your Neighborhood'}
@@ -323,24 +445,37 @@ export function ConciergeThread({
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
-                {STARTER_PROMPTS.map((starter) => (
-                  <button
-                    key={starter.id}
-                    type="button"
-                    disabled={isLoading || isRateLimited}
-                    onClick={() => onSendMessage(starter.buildPrompt(brief))}
-                    className="group text-left bg-white dark:bg-[#14181E] border border-[#E4E7EC] dark:border-[#252B34] hover:border-[#14532D]/45 dark:hover:border-[#4ADE80]/45 disabled:opacity-60 disabled:cursor-not-allowed rounded-xl overflow-hidden transition-colors duration-150 flex flex-col cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#14532D] dark:focus-visible:outline-[#4ADE80]"
-                  >
-                    {starter.image && (
-                      <div className="aspect-[16/9] w-full overflow-hidden bg-[#EEF2F0] dark:bg-[#1B2028]">
-                        <EditorialImage
-                          src={starter.image}
-                          alt={starter.imageAlt || starter.title}
-                          fallbackTitle={starter.kicker}
-                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-                        />
-                      </div>
-                    )}
+                {STARTER_PROMPTS.map((starter) => {
+                  const dynamicPhoto =
+                    starter.id === 'dining-coffee'
+                      ? neighborhoodPhotos?.dining
+                      : starter.id === 'parks-outdoors'
+                        ? neighborhoodPhotos?.parks
+                        : null;
+                  const cardImage = dynamicPhoto?.imageUrl || starter.image;
+
+                  return (
+                    <button
+                      key={starter.id}
+                      type="button"
+                      disabled={isLoading || isRateLimited}
+                      onClick={() => onSendMessage(starter.buildPrompt(brief))}
+                      className="group text-left bg-white dark:bg-[#14181E] border border-[#E4E7EC] dark:border-[#252B34] hover:border-[#14532D]/45 dark:hover:border-[#4ADE80]/45 disabled:opacity-60 disabled:cursor-not-allowed rounded-xl overflow-hidden transition-colors duration-150 flex flex-col cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#14532D] dark:focus-visible:outline-[#4ADE80]"
+                    >
+                      {cardImage && (
+                        <div className="aspect-[16/9] w-full overflow-hidden bg-[#EEF2F0] dark:bg-[#1B2028]">
+                          <EditorialImage
+                            src={cardImage}
+                            alt={
+                              dynamicPhoto?.placeName
+                                ? `${dynamicPhoto.placeName} near ${brief.neighborhood.trim() || 'your area'}`
+                                : starter.imageAlt || starter.title
+                            }
+                            fallbackTitle={starter.kicker}
+                            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                          />
+                        </div>
+                      )}
                     <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3">
                       <div>
                         <p className="text-xs text-[#6B7280] dark:text-[#8490A0] font-medium">
@@ -362,7 +497,8 @@ export function ConciergeThread({
                       </span>
                     </div>
                   </button>
-                ))}
+                  );
+                })}
               </div>
             </section>
           </div>
@@ -430,40 +566,134 @@ export function ConciergeThread({
                           </button>
                         </div>
                       ) : (
-                        <>
-                          <div className="concierge-prose">
-                            <ReactMarkdown
-                              remarkPlugins={[remarkGfm]}
-                              components={{
-                                a: ({ href, children }) => {
-                                  const safeHref =
-                                    href && /^https?:\/\//i.test(href) ? href : undefined;
-                                  if (!safeHref) {
-                                    return <span>{children}</span>;
-                                  }
-                                  return (
-                                    <a
-                                      href={safeHref}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                    >
-                                      {children}
-                                    </a>
-                                  );
-                                },
-                              }}
-                            >
-                              {message.text}
-                            </ReactMarkdown>
-                          </div>
+                        (() => {
+                          const { sections, unmatchedPlaces } = splitAssistantSections(
+                            message.text,
+                            message.places || []
+                          );
+                          const markdownComponents = {
+                            a: ({ href, children }: { href?: string; children?: React.ReactNode }) => {
+                              const safeHref =
+                                href && /^https?:\/\//i.test(href) ? href : undefined;
+                              if (!safeHref) {
+                                return <span>{children}</span>;
+                              }
+                              return (
+                                <a
+                                  href={safeHref}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                >
+                                  {children}
+                                </a>
+                              );
+                            },
+                          };
 
-                          <GroundedPlaceList
-                            places={message.places || []}
-                            savedPlaceIds={savedPlaceIds}
-                            onToggleSave={onToggleSavePlace}
-                            onAskAboutPlace={onAskAboutPlace}
-                          />
-                        </>
+                          return (
+                            <>
+                              <div className="space-y-1">
+                                {sections.map((section, idx) => {
+                                  const place = section.place;
+                                  if (!place || !place.imageUrl) {
+                                    return (
+                                      <div key={idx} className="concierge-prose">
+                                        <ReactMarkdown
+                                          remarkPlugins={[remarkGfm]}
+                                          components={markdownComponents}
+                                        >
+                                          {section.markdown}
+                                        </ReactMarkdown>
+                                      </div>
+                                    );
+                                  }
+
+                                  const isSaved =
+                                    savedPlaceIds.has(place.uri) ||
+                                    Boolean(place.placeId && savedPlaceIds.has(place.placeId));
+
+                                  return (
+                                    <div
+                                      key={place.id || idx}
+                                      className="flex flex-col sm:flex-row gap-4 items-start py-3 border-b border-[#ECEEF2] dark:border-[#232933] last:border-b-0"
+                                    >
+                                      <div className="flex-1 min-w-0 concierge-prose">
+                                        <ReactMarkdown
+                                          remarkPlugins={[remarkGfm]}
+                                          components={markdownComponents}
+                                        >
+                                          {section.markdown}
+                                        </ReactMarkdown>
+                                      </div>
+
+                                      <div className="w-full sm:w-44 md:w-48 shrink-0 bg-[#F8FAFC] dark:bg-[#1B2028] border border-[#E4E7EC] dark:border-[#272E38] rounded-xl overflow-hidden">
+                                        <a
+                                          href={place.uri}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="block aspect-[4/3] w-full overflow-hidden bg-[#EEF2F0] dark:bg-[#14181E]"
+                                        >
+                                          <EditorialImage
+                                            src={place.imageUrl}
+                                            alt={place.title}
+                                            fallbackTitle={place.title}
+                                            className="w-full h-full object-cover hover:scale-[1.03] transition-transform duration-300"
+                                          />
+                                        </a>
+                                        <div className="p-2.5 flex items-center justify-between gap-2">
+                                          <a
+                                            href={place.uri}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="inline-flex items-center gap-1 text-[11px] font-medium text-[#14532D] dark:text-[#6EE7B7] hover:underline truncate"
+                                          >
+                                            <MapPin className="w-3 h-3 shrink-0" aria-hidden="true" />
+                                            <span>Maps</span>
+                                            {typeof place.rating === 'number' && (
+                                              <span className="inline-flex items-center gap-0.5 text-[#6B7280] dark:text-[#8490A0] ml-1">
+                                                <Star className="w-2.5 h-2.5 fill-current text-amber-500" aria-hidden="true" />
+                                                {place.rating.toFixed(1)}
+                                              </span>
+                                            )}
+                                          </a>
+                                          <button
+                                            type="button"
+                                            onClick={() => onToggleSavePlace(place)}
+                                            aria-pressed={isSaved}
+                                            className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
+                                              isSaved
+                                                ? 'bg-[#14532D] dark:bg-[#1E6F43] text-white'
+                                                : 'text-[#374151] dark:text-[#D4DCE7] hover:bg-[#E5E7EB]/60 dark:hover:bg-[#232933]'
+                                            }`}
+                                          >
+                                            {isSaved ? (
+                                              <>
+                                                <Check className="w-3 h-3" aria-hidden="true" />
+                                                <span>Pinned</span>
+                                              </>
+                                            ) : (
+                                              <>
+                                                <Bookmark className="w-3 h-3" aria-hidden="true" />
+                                                <span>Pin</span>
+                                              </>
+                                            )}
+                                          </button>
+                                        </div>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+
+                              <GroundedPlaceList
+                                places={unmatchedPlaces}
+                                savedPlaceIds={savedPlaceIds}
+                                onToggleSave={onToggleSavePlace}
+                                onAskAboutPlace={onAskAboutPlace}
+                              />
+                            </>
+                          );
+                        })()
                       )}
                     </div>
                   )}

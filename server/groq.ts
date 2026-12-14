@@ -2,8 +2,10 @@ import type {
   ConciergeChatRequest,
   ConciergeChatResponse,
   GroqModelOption,
+  GroundedPlace,
   WeekendBrief,
 } from '../src/types/concierge.ts';
+import { resolveVenuePlaces } from './maps.ts';
 
 const GROQ_CHAT_COMPLETIONS_URL =
   'https://api.groq.com/openai/v1/chat/completions';
@@ -105,7 +107,7 @@ function buildSystemInstruction(
     '1. Recommend well-known, realistic restaurants, parks, cafes, museums, markets, and local activities matching the neighborhood, group size, and budget tier. Always express estimated costs in Indian Rupees (₹). Remind the user to double-check current hours before heading out.',
     '2. Tailor every recommendation explicitly to their neighborhood, group size (mention seating/reservation practicality for larger groups or cozy spots for 1–2), and budget tier.',
     '3. Write in crisp, editorial, human prose: explain why each venue fits this brief, practical timing or ordering tips, and approximate walkability/flow between stops.',
-    '4. Format responses cleanly in Markdown using short section headings (###) and scannable bullet points. Bold venue names clearly.',
+    '4. Format responses cleanly in Markdown using numbered venue headings like `### 1. **Venue Name** – Category` followed by concise bullet points (`*Why:*`, `*Tip:*`, `*Budget:*`). Bold venue names clearly.',
     '5. When places are already pinned in their Weekend Plan, avoid duplicating them unless they ask to refine or sequence their plan—instead suggest complementary nearby stops.',
     '6. Keep responses focused and easy to read (typically 3 to 5 strong recommendations per turn unless the user asks for a full Saturday–Sunday schedule). End with one brief, helpful follow-up question or refinement suggestion.',
   ].join('\n');
@@ -342,10 +344,79 @@ export async function runGroqConciergeTurn(
     );
   }
 
+  let places: GroundedPlace[] = [];
+  try {
+    const venueNames = extractVenueNames(text);
+    if (venueNames.length > 0) {
+      places = await resolveVenuePlaces(
+        venueNames,
+        payload.brief.neighborhood,
+        payload.brief.coordinates
+      );
+    }
+  } catch {
+    places = [];
+  }
+
   return {
     text,
-    places: [],
+    places,
     provider: 'groq',
     model,
   };
+}
+
+const GENERIC_HEADING_PATTERN =
+  /^(saturday|sunday|full weekend|weekend|morning|afternoon|evening|budget|tips?|summary|overview|getting around|notes?|follow[- ]?up|recommendations?|itinerary|day \d+|saturday detail|sunday detail|route|plan)$/i;
+
+export function extractVenueNames(markdown: string): string[] {
+  const names: string[] = [];
+  const seen = new Set<string>();
+  const lines = markdown.split(/\r?\n/);
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) continue;
+
+    // Match numbered headings, numbered bold titles, or ### Venue headings
+    const numberedMatch = line.match(
+      /^(?:#{1,4}\s*)?(?:\*\*\s*)?(\d+)\.\s+(?:\*\*)?(.+)$/
+    );
+    const headingMatch = !numberedMatch
+      ? line.match(/^#{2,4}\s+(.+)$/)
+      : null;
+
+    let candidate = numberedMatch?.[2] ?? headingMatch?.[1] ?? '';
+    if (!candidate) continue;
+
+    // Strip bold/italic/link markdown wrappers
+    candidate = candidate
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+      .replace(/\*\*/g, '')
+      .replace(/__/g, '')
+      .trim();
+
+    // Split off trailing category/subtitle (e.g., "The Hole in the Wall Café – Breakfast & Coffee")
+    candidate = candidate.split(/\s+[–—-]\s+|\s*:\s+/)[0].trim();
+
+    // Remove trailing parenthetical descriptors like "(mini-theatre)" only if very long, keep short ones clean
+    candidate = candidate.replace(/^["'`]+|["'`]+$/g, '').trim();
+
+    if (
+      candidate.length < 3 ||
+      candidate.length > 75 ||
+      GENERIC_HEADING_PATTERN.test(candidate)
+    ) {
+      continue;
+    }
+
+    const key = candidate.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      names.push(candidate);
+      if (names.length >= 6) break;
+    }
+  }
+
+  return names;
 }

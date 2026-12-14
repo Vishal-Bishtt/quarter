@@ -53,7 +53,23 @@ export interface GroundedPlace {
   title: string;
   uri: string;
   placeId?: string;
+  imageUrl?: string;
+  address?: string;
+  rating?: number;
   reviewSnippets: ReviewSnippet[];
+}
+
+export interface NeighborhoodPhotoItem {
+  imageUrl: string;
+  placeName: string;
+  mapsUri: string;
+}
+
+export interface NeighborhoodPhotosResponse {
+  source: 'google_maps' | 'wikimedia' | 'fallback';
+  hero: NeighborhoodPhotoItem | null;
+  dining: NeighborhoodPhotoItem | null;
+  parks: NeighborhoodPhotoItem | null;
 }
 
 export type ConciergeProvider = 'groq';

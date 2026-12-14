@@ -7,6 +7,7 @@ import {
   isGroqConfigured,
   runGroqConciergeTurn,
 } from './groq.ts';
+import { getNeighborhoodPhotos } from './maps.ts';
 import {
   CHAT_REQUESTS_PER_HOUR,
   consumeAuthAttempt,
@@ -32,6 +33,28 @@ export function createApiApp(): Express {
       defaultModel: getGroqModelName(),
       models,
     });
+  });
+
+  app.get('/api/maps/neighborhood-photos', async (req, res) => {
+    const rawNeighborhood =
+      typeof req.query.neighborhood === 'string'
+        ? req.query.neighborhood.trim().slice(0, 140)
+        : '';
+
+    const lat = Number(req.query.lat);
+    const lng = Number(req.query.lng);
+    const coordinates =
+      Number.isFinite(lat) && Number.isFinite(lng)
+        ? { latitude: lat, longitude: lng }
+        : null;
+
+    try {
+      const photos = await getNeighborhoodPhotos(rawNeighborhood, coordinates);
+      res.setHeader('Cache-Control', 'public, max-age=1800');
+      res.json(photos);
+    } catch {
+      res.json({ source: 'fallback', hero: null, dining: null, parks: null });
+    }
   });
 
   // Server-enforced rate limiting for sign-in, sign-up, Google auth, and password reset attempts

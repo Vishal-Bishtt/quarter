@@ -1,0 +1,435 @@
+import type {
+  GeoCoordinates,
+  GroundedPlace,
+  NeighborhoodPhotoItem,
+  NeighborhoodPhotosResponse,
+} from '../src/types/concierge.ts';
+
+const GOOGLE_PLACES_SEARCH_URL = 'https://places.googleapis.com/v1/places:searchText';
+const WIKIPEDIA_API_URL = 'https://en.wikipedia.org/w/api.php';
+const REQUEST_TIMEOUT_MS = 5_000;
+const CACHE_TTL_MS = 30 * 60 * 1000;
+
+interface CacheEntry<T> {
+  expiresAt: number;
+  value: T;
+}
+
+const neighborhoodCache = new Map<string, CacheEntry<NeighborhoodPhotosResponse>>();
+const placeCache = new Map<string, CacheEntry<GroundedPlace | null>>();
+
+export function isGoogleMapsConfigured(): boolean {
+  return Boolean(process.env.GOOGLE_MAPS_API_KEY?.trim());
+}
+
+function buildMapsSearchUri(query: string): string {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+}
+
+function normalizeCacheKey(parts: Array<string | number | undefined | null>): string {
+  return parts
+    .map((p) => (p === undefined || p === null ? '' : String(p).trim().toLowerCase()))
+    .join('|');
+}
+
+interface GooglePlacePhoto {
+  name?: string;
+}
+
+interface GooglePlaceResult {
+  id?: string;
+  displayName?: { text?: string };
+  googleMapsUri?: string;
+  formattedAddress?: string;
+  rating?: number;
+  photos?: GooglePlacePhoto[];
+}
+
+async function resolveGooglePhotoUri(photoName: string, apiKey: string): Promise<string | undefined> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+  try {
+    const url = `https://places.googleapis.com/v1/${photoName}/media?maxWidthPx=900&key=${encodeURIComponent(apiKey)}&skipHttpRedirect=true`;
+    const res = await fetch(url, { signal: controller.signal });
+    if (!res.ok) return undefined;
+    const data = (await res.json()) as { photoUri?: string };
+    return typeof data.photoUri === 'string' && data.photoUri.startsWith('http')
+      ? data.photoUri
+      : undefined;
+  } catch {
+    return undefined;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function searchGooglePlace(
+  query: string,
+  coordinates?: GeoCoordinates | null,
+  excludeUrls?: Set<string>
+): Promise<GroundedPlace | null> {
+  const apiKey = process.env.GOOGLE_MAPS_API_KEY?.trim();
+  if (!apiKey) return null;
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+  try {
+    const body: Record<string, unknown> = {
+      textQuery: query,
+      maxResultCount: 4,
+    };
+    if (
+      coordinates &&
+      Number.isFinite(coordinates.latitude) &&
+      Number.isFinite(coordinates.longitude)
+    ) {
+      body.locationBias = {
+        circle: {
+          center: {
+            latitude: coordinates.latitude,
+            longitude: coordinates.longitude,
+          },
+          radius: 8000,
+        },
+      };
+    }
+
+    const res = await fetch(GOOGLE_PLACES_SEARCH_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Goog-Api-Key': apiKey,
+        'X-Goog-FieldMask':
+          'places.id,places.displayName,places.googleMapsUri,places.formattedAddress,places.rating,places.photos',
+      },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+
+    if (!res.ok) return null;
+    const data = (await res.json()) as { places?: GooglePlaceResult[] };
+    const candidates = Array.isArray(data.places) ? data.places : [];
+    if (candidates.length === 0) return null;
+
+    for (const candidate of candidates) {
+      const photoName = candidate.photos?.[0]?.name;
+      const imageUrl = photoName ? await resolveGooglePhotoUri(photoName, apiKey) : undefined;
+      if (imageUrl && excludeUrls?.has(imageUrl)) {
+        continue;
+      }
+      if (imageUrl) {
+        const title = candidate.displayName?.text?.trim() || query;
+        return {
+          id: candidate.id || `gmap_${title.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`,
+          placeId: candidate.id,
+          title,
+          uri: candidate.googleMapsUri || buildMapsSearchUri(query),
+          imageUrl,
+          address: candidate.formattedAddress,
+          rating: typeof candidate.rating === 'number' ? candidate.rating : undefined,
+          reviewSnippets: [],
+        };
+      }
+    }
+
+    const first = candidates[0];
+    const title = first.displayName?.text?.trim() || query;
+    return {
+      id: first.id || `gmap_${title.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`,
+      placeId: first.id,
+      title,
+      uri: first.googleMapsUri || buildMapsSearchUri(query),
+      address: first.formattedAddress,
+      rating: typeof first.rating === 'number' ? first.rating : undefined,
+      reviewSnippets: [],
+    };
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function isUsableWikiImage(url: string, title?: string): boolean {
+  if (!url.startsWith('http')) return false;
+  if (/\.(svg|gif|ogg|webm|pdf)(\?|$)/i.test(url)) return false;
+  if (/logo|icon|flag|map_of|locator|blank|coat_of_arms|emblem|seal/i.test(url)) return false;
+  if (title && /disambiguation|list of/i.test(title)) return false;
+  return true;
+}
+
+async function searchWikimediaPlace(
+  query: string,
+  mapsQuery: string,
+  excludeUrls?: Set<string>
+): Promise<GroundedPlace | null> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+  try {
+    const params = new URLSearchParams({
+      action: 'query',
+      generator: 'search',
+      gsrsearch: query,
+      gsrlimit: '6',
+      prop: 'pageimages|info',
+      piprop: 'thumbnail',
+      pithumbsize: '900',
+      inprop: 'url',
+      format: 'json',
+      origin: '*',
+    });
+
+    const res = await fetch(`${WIKIPEDIA_API_URL}?${params.toString()}`, {
+      headers: {
+        'User-Agent': 'QuarterConcierge/1.0 (https://quarter-rho.vercel.app)',
+      },
+      signal: controller.signal,
+    });
+
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      query?: {
+        pages?: Record<
+          string,
+          {
+            pageid?: number;
+            title?: string;
+            index?: number;
+            thumbnail?: { source?: string };
+          }
+        >;
+      };
+    };
+
+    const pages = Object.values(data.query?.pages ?? {}).sort(
+      (a, b) => (a.index ?? 99) - (b.index ?? 99)
+    );
+
+    for (const page of pages) {
+      const thumb = page.thumbnail?.source;
+      if (!thumb || !isUsableWikiImage(thumb, page.title)) continue;
+      if (excludeUrls?.has(thumb)) continue;
+
+      const title = page.title?.trim() || mapsQuery;
+      return {
+        id: `wiki_${page.pageid ?? title.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`,
+        title,
+        uri: buildMapsSearchUri(mapsQuery),
+        imageUrl: thumb,
+        reviewSnippets: [],
+      };
+    }
+
+    return null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function findPlacePhoto(
+  searchQuery: string,
+  mapsQuery: string,
+  coordinates?: GeoCoordinates | null,
+  excludeUrls?: Set<string>
+): Promise<{ place: GroundedPlace | null; source: 'google_maps' | 'wikimedia' | 'fallback' }> {
+  if (isGoogleMapsConfigured()) {
+    const googlePlace = await searchGooglePlace(searchQuery, coordinates, excludeUrls);
+    if (googlePlace?.imageUrl) {
+      return { place: googlePlace, source: 'google_maps' };
+    }
+  }
+
+  const wikiPlace = await searchWikimediaPlace(searchQuery, mapsQuery, excludeUrls);
+  if (wikiPlace?.imageUrl) {
+    return { place: wikiPlace, source: 'wikimedia' };
+  }
+
+  return { place: null, source: 'fallback' };
+}
+
+function toPhotoItem(place: GroundedPlace | null): NeighborhoodPhotoItem | null {
+  if (!place?.imageUrl) return null;
+  return {
+    imageUrl: place.imageUrl,
+    placeName: place.title,
+    mapsUri: place.uri,
+  };
+}
+
+export async function getNeighborhoodPhotos(
+  neighborhood: string,
+  coordinates?: GeoCoordinates | null
+): Promise<NeighborhoodPhotosResponse> {
+  const cleanArea = neighborhood.trim();
+  if (!cleanArea) {
+    return { source: 'fallback', hero: null, dining: null, parks: null };
+  }
+
+  const cacheKey = normalizeCacheKey([
+    cleanArea,
+    coordinates?.latitude?.toFixed(3),
+    coordinates?.longitude?.toFixed(3),
+    isGoogleMapsConfigured() ? 'g' : 'w',
+  ]);
+
+  const cached = neighborhoodCache.get(cacheKey);
+  if (cached && Date.now() < cached.expiresAt) {
+    return cached.value;
+  }
+
+  const cityPart = cleanArea.includes(',')
+    ? cleanArea.split(',').slice(-1)[0].trim()
+    : cleanArea;
+
+  const [heroRes, diningRes, parksRes] = await Promise.all([
+    findPlacePhoto(
+      isGoogleMapsConfigured() ? `${cleanArea} neighborhood landmark` : cleanArea,
+      cleanArea,
+      coordinates
+    ),
+    findPlacePhoto(
+      isGoogleMapsConfigured()
+        ? `best cafe restaurant ${cleanArea}`
+        : `${cleanArea} cafe OR restaurant OR street food`,
+      `cafes and restaurants in ${cleanArea}`,
+      coordinates
+    ),
+    findPlacePhoto(
+      isGoogleMapsConfigured()
+        ? `park garden ${cleanArea}`
+        : `park garden ${cityPart}`,
+      `parks in ${cleanArea}`,
+      coordinates
+    ),
+  ]);
+
+  const seenUrls = new Set<string>();
+  const heroItem = toPhotoItem(heroRes.place);
+  if (heroItem) seenUrls.add(heroItem.imageUrl);
+
+  let diningItem = toPhotoItem(diningRes.place);
+  if (diningItem && seenUrls.has(diningItem.imageUrl)) {
+    const retryDining = await findPlacePhoto(
+      `popular restaurant ${cityPart}`,
+      `restaurants in ${cleanArea}`,
+      coordinates,
+      seenUrls
+    );
+    diningItem = toPhotoItem(retryDining.place);
+  }
+  if (diningItem) seenUrls.add(diningItem.imageUrl);
+
+  let parksItem = toPhotoItem(parksRes.place);
+  if (parksItem && seenUrls.has(parksItem.imageUrl)) {
+    const retryParks = await findPlacePhoto(
+      `botanical garden lake ${cityPart}`,
+      `parks in ${cleanArea}`,
+      coordinates,
+      seenUrls
+    );
+    parksItem = toPhotoItem(retryParks.place);
+  }
+
+  const source =
+    heroRes.source === 'google_maps' ||
+    diningRes.source === 'google_maps' ||
+    parksRes.source === 'google_maps'
+      ? 'google_maps'
+      : heroItem || diningItem || parksItem
+        ? 'wikimedia'
+        : 'fallback';
+
+  const result: NeighborhoodPhotosResponse = {
+    source,
+    hero: heroItem,
+    dining: diningItem,
+    parks: parksItem,
+  };
+
+  neighborhoodCache.set(cacheKey, {
+    expiresAt: Date.now() + CACHE_TTL_MS,
+    value: result,
+  });
+
+  return result;
+}
+
+export async function resolveVenuePlaces(
+  venueNames: string[],
+  neighborhood: string,
+  coordinates?: GeoCoordinates | null
+): Promise<GroundedPlace[]> {
+  const uniqueNames = Array.from(
+    new Set(venueNames.map((n) => n.trim()).filter((n) => n.length >= 2))
+  ).slice(0, 6);
+
+  if (uniqueNames.length === 0) return [];
+
+  const area = neighborhood.trim();
+  const cityPart = area.includes(',') ? area.split(',').slice(-1)[0].trim() : area;
+
+  const settled = await Promise.allSettled(
+    uniqueNames.map(async (venueName) => {
+      const mapsQuery = area ? `${venueName}, ${area}` : venueName;
+      const cacheKey = normalizeCacheKey([
+        venueName,
+        area,
+        isGoogleMapsConfigured() ? 'g' : 'w',
+      ]);
+
+      const cached = placeCache.get(cacheKey);
+      if (cached && Date.now() < cached.expiresAt) {
+        return cached.value;
+      }
+
+      let found: GroundedPlace | null = null;
+      if (isGoogleMapsConfigured()) {
+        found = await searchGooglePlace(mapsQuery, coordinates);
+      }
+
+      if (!found?.imageUrl) {
+        const wikiSearch = cityPart ? `${venueName} ${cityPart}` : venueName;
+        const wiki = await searchWikimediaPlace(wikiSearch, mapsQuery);
+        if (wiki?.imageUrl) {
+          found = found
+            ? { ...found, imageUrl: wiki.imageUrl }
+            : { ...wiki, title: venueName, uri: buildMapsSearchUri(mapsQuery) };
+        }
+      }
+
+      if (!found) {
+        found = {
+          id: `map_${venueName.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`,
+          title: venueName,
+          uri: buildMapsSearchUri(mapsQuery),
+          reviewSnippets: [],
+        };
+      } else {
+        found = {
+          ...found,
+          title: venueName,
+        };
+      }
+
+      placeCache.set(cacheKey, {
+        expiresAt: Date.now() + CACHE_TTL_MS,
+        value: found,
+      });
+
+      return found;
+    })
+  );
+
+  const places: GroundedPlace[] = [];
+  for (const item of settled) {
+    if (item.status === 'fulfilled' && item.value) {
+      places.push(item.value);
+    }
+  }
+  return places;
+}
