@@ -12,10 +12,15 @@
     font-family: var(--font-sans);
     scroll-behavior: smooth;
     color-scheme: light;
+    -webkit-text-size-adjust: 100%;
   }
 
   html.dark {
     color-scheme: dark;
+  }
+
+  body {
+    overflow-x: hidden;
   }
 
   h1, h2, .font-display {
@@ -24,11 +29,22 @@
   }
 }
 
+/* Safe-area padding helper for mobile notches & home indicators */
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+.pb-safe-dock {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
 /* Custom editorial markdown styling inside concierge messages */
 .concierge-prose {
   font-size: 0.9375rem;
   line-height: 1.68;
   color: #1F2937;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .dark .concierge-prose {
@@ -47,6 +63,42 @@
 .concierge-prose p {
   margin-top: 0.65rem;
   margin-bottom: 0.65rem;
+}
+
+.concierge-prose table {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  margin-top: 0.75rem;
+  margin-bottom: 0.75rem;
+  font-size: 0.8125rem;
+}
+
+.concierge-prose th,
+.concierge-prose td {
+  padding: 0.45rem 0.65rem;
+  border-bottom: 1px solid #E5E7EB;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.dark .concierge-prose th,
+.dark .concierge-prose td {
+  border-bottom-color: #252B34;
+}
+
+.concierge-prose pre {
+  overflow-x: auto;
+  max-width: 100%;
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  background: #F3F4F6;
+  font-size: 0.8125rem;
+}
+
+.dark .concierge-prose pre {
+  background: #1B2028;
 }
 
 .concierge-prose h2,

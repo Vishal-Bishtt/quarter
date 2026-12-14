@@ -76,7 +76,7 @@ export function ModelPicker({
   };
 
   return (
-    <div ref={containerRef} className="relative inline-flex items-center">
+    <div ref={containerRef} className="relative inline-flex items-center max-w-full">
       <button
         ref={triggerRef}
         type="button"
@@ -85,17 +85,17 @@ export function ModelPicker({
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={`Select Groq model, currently ${activeOption.label}`}
-        className={`inline-flex items-center gap-2 px-2.5 py-1.5 text-xs font-medium rounded-lg border transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#14532D] dark:focus-visible:outline-[#4ADE80] ${
+        className={`inline-flex items-center gap-1.5 sm:gap-2 px-2.5 py-1.5 min-h-[36px] sm:min-h-[32px] text-xs font-medium rounded-lg border transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#14532D] dark:focus-visible:outline-[#4ADE80] ${
           open
             ? 'bg-white dark:bg-[#1E242D] border-[#14532D] dark:border-[#4ADE80]/60 text-[#111827] dark:text-[#F3F5F8]'
             : 'bg-[#F8FAFC] dark:bg-[#1B2028] border-[#E4E7EC] dark:border-[#272E38] text-[#111827] dark:text-[#E5E9F0] hover:border-[#CBD2DC] dark:hover:border-[#3A4352] hover:bg-white dark:hover:bg-[#1E242D]'
         }`}
       >
-        <span className="max-w-[165px] truncate">{activeOption.label}</span>
+        <span className="max-w-[140px] sm:max-w-[175px] truncate">{activeOption.label}</span>
         <motion.span
           animate={{ rotate: open ? 180 : 0 }}
           transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-          className="inline-flex items-center text-[#6B7280] dark:text-[#8490A0]"
+          className="inline-flex items-center text-[#6B7280] dark:text-[#8490A0] shrink-0"
           aria-hidden="true"
         >
           <ChevronDown className="w-3.5 h-3.5" />
@@ -112,7 +112,7 @@ export function ModelPicker({
             exit={{ opacity: 0, y: 4, scale: 0.98 }}
             transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
             style={{ transformOrigin: 'bottom right' }}
-            className="absolute right-0 bottom-full mb-2 z-40 w-[270px] bg-white dark:bg-[#161B22] border border-[#E4E7EC] dark:border-[#2A313C] rounded-xl shadow-[0_12px_32px_rgba(15,23,42,0.12)] dark:shadow-[0_14px_36px_rgba(0,0,0,0.48)] overflow-hidden"
+            className="absolute right-0 bottom-full mb-2 z-40 w-[min(276px,calc(100vw-1.75rem))] bg-white dark:bg-[#161B22] border border-[#E4E7EC] dark:border-[#2A313C] rounded-xl shadow-[0_12px_32px_rgba(15,23,42,0.12)] dark:shadow-[0_14px_36px_rgba(0,0,0,0.48)] overflow-hidden"
           >
             <div className="px-3 py-2 border-b border-[#ECEEF2] dark:border-[#232933] flex items-center justify-between">
               <span className="text-[11px] font-medium text-[#6B7280] dark:text-[#8490A0]">
@@ -123,7 +123,7 @@ export function ModelPicker({
               </span>
             </div>
 
-            <div className="max-h-[248px] overflow-y-auto editorial-scroll p-1.5 space-y-0.5">
+            <div className="max-h-[min(252px,45dvh)] overflow-y-auto editorial-scroll p-1.5 space-y-0.5">
               {models.map((option, idx) => {
                 const isSelected = option.id === selectedModel;
                 const isHighlighted = idx === focusedIndex;
@@ -140,7 +140,7 @@ export function ModelPicker({
                       setOpen(false);
                       triggerRef.current?.focus();
                     }}
-                    className={`w-full text-left px-2.5 py-2 rounded-lg flex items-center justify-between gap-2.5 transition-colors duration-120 cursor-pointer ${
+                    className={`w-full text-left px-2.5 py-2.5 sm:py-2 rounded-lg flex items-center justify-between gap-2.5 transition-colors duration-120 cursor-pointer ${
                       isSelected
                         ? 'bg-[#F0FDF4] dark:bg-[#14532D]/30 text-[#14532D] dark:text-[#6EE7B7]'
                         : isHighlighted

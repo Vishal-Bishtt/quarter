@@ -103,10 +103,28 @@ export interface ConciergeChatRequest {
   model?: string;
 }
 
+export interface RateLimitInfo {
+  limit: number;
+  used: number;
+  remaining: number;
+  resetAt: number | null;
+}
+
+export interface ChatSessionRecord {
+  id: string;
+  userId: string;
+  title: string;
+  briefSummary: string;
+  messages: ChatMessage[];
+  createdAtMs: number;
+  updatedAtMs: number;
+}
+
 export interface ConciergeChatResponse {
   text: string;
   places: GroundedPlace[];
   provider?: ConciergeProvider;
   model?: string;
+  rateLimit?: RateLimitInfo;
   error?: string;
 }

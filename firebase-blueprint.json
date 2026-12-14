@@ -1,0 +1,125 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user workspace document storing profile info, active weekend brief preferences, and pinned itinerary stops.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated Firebase user UID matching the document ID."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254,
+          "description": "User email address (private PII, owner-only access)."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Display name shown in the user's account controls."
+        },
+        "brief": {
+          "type": "object",
+          "description": "Active weekend brief preferences (neighborhood, group size, rupee budget, timing, focuses, notes)."
+        },
+        "itinerary": {
+          "type": "array",
+          "description": "Pinned weekend itinerary stops (bounded to at most 40 stops)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the user profile was created (immutable)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest workspace update."
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "brief",
+        "itinerary",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatSession": {
+      "title": "ChatSession",
+      "description": "A single conversational weekend concierge chat session. Only the last 5 sessions per user are retained.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique chat session identifier matching the document ID."
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase UID matching the parent user document."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Short display title derived from the opening user prompt."
+        },
+        "briefSummary": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Compact summary of the weekend brief active during this chat."
+        },
+        "messages": {
+          "type": "array",
+          "description": "Ordered chat message objects in this conversation (bounded to at most 60 messages)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the chat session was created (immutable)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest message in the chat session."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "title",
+        "briefSummary",
+        "messages",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Private owner-only user profile and workspace state."
+    },
+    "/users/{userId}/chats/{chatId}": {
+      "schema": {
+        "$ref": "#/entities/ChatSession"
+      },
+      "description": "Owner-only subcollection storing up to the user's 5 most recent concierge chat sessions."
+    }
+  }
+}

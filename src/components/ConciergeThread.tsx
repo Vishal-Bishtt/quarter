@@ -2,11 +2,16 @@ import {
   AlertCircle,
   ArrowRight,
   ArrowUp,
+  ChevronDown,
   Compass,
+  History,
   MapPin,
+  MessageSquare,
   Moon,
+  Plus,
   RefreshCw,
   Sun,
+  Trash2,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
@@ -19,9 +24,11 @@ import {
 } from '../data/presets.ts';
 import type {
   ChatMessage,
+  ChatSessionRecord,
   ConciergeProvider,
   GroqModelOption,
   GroundedPlace,
+  RateLimitInfo,
   ThemeMode,
   WeekendBrief,
 } from '../types/concierge.ts';
@@ -39,6 +46,12 @@ interface ConciergeThreadProps {
   theme: ThemeMode;
   onToggleTheme: () => void;
   savedPlaceIds: Set<string>;
+  rateLimit: RateLimitInfo | null;
+  chats: ChatSessionRecord[];
+  activeChatId: string | null;
+  onSelectChat: (chatId: string) => void;
+  onDeleteChat: (chatId: string) => void;
+  onStartNewChat: () => void;
   onSendMessage: (text: string) => void;
   onRetryLast: () => void;
   onToggleSavePlace: (place: GroundedPlace) => void;
@@ -92,6 +105,12 @@ export function ConciergeThread({
   theme,
   onToggleTheme,
   savedPlaceIds,
+  rateLimit,
+  chats,
+  activeChatId,
+  onSelectChat,
+  onDeleteChat,
+  onStartNewChat,
   onSendMessage,
   onRetryLast,
   onToggleSavePlace,
@@ -99,8 +118,15 @@ export function ConciergeThread({
   onOpenPreferences,
 }: ConciergeThreadProps) {
   const [draft, setDraft] = useState('');
+  const [mobileChatsOpen, setMobileChatsOpen] = useState(false);
   const scrollEndRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  const isRateLimited = rateLimit !== null && rateLimit.remaining <= 0;
+  const resetMinutes =
+    isRateLimited && rateLimit?.resetAt
+      ? Math.max(1, Math.ceil((rateLimit.resetAt - Date.now()) / 60000))
+      : null;
 
   useEffect(() => {
     scrollEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
@@ -109,7 +135,7 @@ export function ConciergeThread({
   const handleSubmit = (e?: React.FormEvent) => {
     e?.preventDefault();
     const trimmed = draft.trim();
-    if (!trimmed || isLoading) return;
+    if (!trimmed || isLoading || isRateLimited) return;
     setDraft('');
     if (textareaRef.current) {
       textareaRef.current.style.height = 'auto';
@@ -134,50 +160,149 @@ export function ConciergeThread({
   const briefSummary = formatBriefSummary(brief);
 
   return (
-    <main className="flex-1 min-w-0 h-full flex flex-col bg-[#F5F6F7] dark:bg-[#0D1014] transition-colors duration-200">
-      {/* Compact active-brief bar for smaller viewports where left rail is hidden */}
-      <div className="xl:hidden bg-white dark:bg-[#14181E] border-b border-[#E4E7EC] dark:border-[#252B34] px-4 py-2.5 flex items-center justify-between gap-3">
-        <div className="min-w-0 flex items-center gap-2 text-xs text-[#4B5563] dark:text-[#A8B2C1]">
-          <MapPin
-            className="w-3.5 h-3.5 text-[#14532D] dark:text-[#6EE7B7] shrink-0"
-            aria-hidden="true"
-          />
-          <span className="truncate">{briefSummary}</span>
-        </div>
-        <button
-          type="button"
-          onClick={onOpenPreferences}
-          className="text-xs font-medium text-[#14532D] dark:text-[#6EE7B7] hover:text-[#166534] dark:hover:text-[#A7F3D0] whitespace-nowrap shrink-0 cursor-pointer"
-        >
-          Edit brief
-        </button>
-      </div>
-
+    <main className="flex-1 min-w-0 h-full min-h-0 flex flex-col bg-[#F5F6F7] dark:bg-[#0D1014] transition-colors duration-200">
       {/* Scrollable Thread or Editorial Welcome */}
-      <div className="flex-1 overflow-y-auto editorial-scroll">
+      <div className="flex-1 min-h-0 overflow-y-auto editorial-scroll">
+        {/* Compact active-brief & recent-chats bar on <lg where left rail is tabbed */}
+        <div className="lg:hidden bg-white dark:bg-[#14181E] border-b border-[#E4E7EC] dark:border-[#252B34]">
+          <div className="px-3.5 sm:px-6 py-2 flex items-center justify-between gap-3">
+            <div className="min-w-0 flex items-center gap-2 text-xs text-[#4B5563] dark:text-[#A8B2C1]">
+              <MapPin
+                className="w-3.5 h-3.5 text-[#14532D] dark:text-[#6EE7B7] shrink-0"
+                aria-hidden="true"
+              />
+              <span className="truncate">{briefSummary}</span>
+            </div>
+            <div className="flex items-center gap-3 shrink-0">
+              <button
+                type="button"
+                onClick={() => setMobileChatsOpen((prev) => !prev)}
+                aria-expanded={mobileChatsOpen}
+                className="inline-flex items-center gap-1 text-xs font-medium text-[#4B5563] dark:text-[#A8B2C1] hover:text-[#111827] dark:hover:text-[#F3F5F8] py-1 whitespace-nowrap cursor-pointer"
+              >
+                <History className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Chats</span>
+                <span className="font-mono tabular-nums text-[11px] text-[#6B7280] dark:text-[#8490A0]">
+                  ({chats.length}/5)
+                </span>
+                <ChevronDown
+                  className={`w-3 h-3 transition-transform duration-150 ${
+                    mobileChatsOpen ? 'rotate-180' : ''
+                  }`}
+                  aria-hidden="true"
+                />
+              </button>
+              <button
+                type="button"
+                onClick={onOpenPreferences}
+                className="text-xs font-medium text-[#14532D] dark:text-[#6EE7B7] hover:text-[#166534] dark:hover:text-[#A7F3D0] py-1 px-1 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                Edit brief
+              </button>
+            </div>
+          </div>
+
+          {mobileChatsOpen && (
+            <div className="px-3.5 sm:px-6 pb-3 pt-1 border-t border-[#ECEEF2] dark:border-[#232933] space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-medium text-[#6B7280] dark:text-[#8490A0]">
+                  Last 5 conversations
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileChatsOpen(false);
+                    onStartNewChat();
+                  }}
+                  className="inline-flex items-center gap-1 text-xs font-medium text-[#14532D] dark:text-[#6EE7B7] hover:underline cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>New chat</span>
+                </button>
+              </div>
+              {chats.length === 0 ? (
+                <p className="text-xs text-[#6B7280] dark:text-[#8490A0]">
+                  No saved chats yet. Start asking Quarter below.
+                </p>
+              ) : (
+                <ul className="space-y-1">
+                  {chats.map((chat) => {
+                    const isActive = chat.id === activeChatId;
+                    return (
+                      <li
+                        key={chat.id}
+                        className={`flex items-center gap-1 rounded-md border ${
+                          isActive
+                            ? 'bg-[#F0FDF4] dark:bg-[#14532D]/30 border-[#14532D]/35 dark:border-[#4ADE80]/35'
+                            : 'bg-[#F8FAFC] dark:bg-[#1B2028] border-[#E4E7EC] dark:border-[#272E38]'
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMobileChatsOpen(false);
+                            onSelectChat(chat.id);
+                          }}
+                          className="flex-1 min-w-0 flex items-center gap-2 px-2.5 py-2 text-left cursor-pointer"
+                        >
+                          <MessageSquare
+                            className={`w-3.5 h-3.5 shrink-0 ${
+                              isActive
+                                ? 'text-[#14532D] dark:text-[#6EE7B7]'
+                                : 'text-[#6B7280] dark:text-[#8490A0]'
+                            }`}
+                            aria-hidden="true"
+                          />
+                          <span
+                            className={`text-xs truncate ${
+                              isActive
+                                ? 'font-medium text-[#14532D] dark:text-[#6EE7B7]'
+                                : 'text-[#374151] dark:text-[#D4DCE7]'
+                            }`}
+                          >
+                            {chat.title}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onDeleteChat(chat.id)}
+                          aria-label={`Delete chat ${chat.title}`}
+                          className="p-1.5 mr-1 text-[#9CA3AF] hover:text-[#991B1B] dark:hover:text-[#FCA5A5] cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+          )}
+        </div>
+
         {messages.length === 0 ? (
-          <div className="max-w-3xl mx-auto px-4 sm:px-8 py-6 sm:py-8 space-y-6">
-            {/* Hero Editorial Frame */}
-            <section className="relative overflow-hidden rounded-xl border border-[#E4E7EC] dark:border-[#252B34] bg-[#111827] aspect-[16/8.2] min-h-[220px]">
+          <div className="max-w-3xl mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-7 space-y-5 sm:space-y-6">
+            {/* Hero Editorial Frame (auto-expands safely on narrow screens so text never clips) */}
+            <section className="relative overflow-hidden rounded-xl border border-[#E4E7EC] dark:border-[#252B34] bg-[#111827] min-h-[235px] sm:min-h-[268px] md:min-h-[290px]">
               <EditorialImage
                 src={HERO_PROMENADE_IMAGE}
                 alt="Sunlit urban neighborhood promenade lined with outdoor cafes and lush trees"
                 fallbackTitle="Local Weekend Concierge"
-                className="w-full h-full object-cover"
+                className="absolute inset-0 w-full h-full object-cover"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/82 via-black/35 to-black/10" />
-              <div className="absolute inset-x-0 bottom-0 p-5 sm:p-7 text-white">
-                <p className="text-xs text-white/80 font-medium mb-1.5">
+              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/15" />
+              <div className="relative z-10 flex flex-col justify-end min-h-[235px] sm:min-h-[268px] md:min-h-[290px] p-4 sm:p-6 md:p-7 text-white">
+                <p className="text-xs text-white/80 font-medium mb-1.5 truncate">
                   {brief.neighborhood.trim() || 'Your Neighborhood'}
                   <span className="mx-1.5" aria-hidden="true">
                     ·
                   </span>
                   <span>Local Weekend Concierge</span>
                 </p>
-                <h1 className="font-display text-2xl sm:text-3xl font-normal tracking-tight leading-tight max-w-xl">
+                <h1 className="font-display text-[clamp(1.375rem,3.6vw,1.95rem)] font-normal tracking-tight leading-tight max-w-xl">
                   Plan a local weekend worth stepping out for.
                 </h1>
-                <p className="mt-2 text-sm text-white/85 max-w-lg leading-relaxed">
+                <p className="mt-2 text-xs sm:text-sm text-white/85 max-w-lg leading-relaxed">
                   Ask for restaurants, parks, coffee spots, or a full Saturday–Sunday route tailored to your group and budget.
                 </p>
               </div>
@@ -185,26 +310,26 @@ export function ConciergeThread({
 
             {/* Starter Prompts Grid */}
             <section aria-labelledby="starter-prompts-heading">
-              <div className="flex items-baseline justify-between mb-3">
+              <div className="flex items-baseline justify-between gap-3 mb-3">
                 <h2
                   id="starter-prompts-heading"
-                  className="font-display text-lg font-medium text-[#111827] dark:text-[#F3F5F8]"
+                  className="font-display text-base sm:text-lg font-medium text-[#111827] dark:text-[#F3F5F8]"
                 >
                   Start with a weekend mood
                 </h2>
-                <span className="text-xs text-[#6B7280] dark:text-[#8490A0] hidden sm:inline">
+                <span className="text-xs text-[#6B7280] dark:text-[#8490A0] hidden sm:inline truncate max-w-[55%]">
                   {briefSummary}
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
                 {STARTER_PROMPTS.map((starter) => (
                   <button
                     key={starter.id}
                     type="button"
-                    disabled={isLoading}
+                    disabled={isLoading || isRateLimited}
                     onClick={() => onSendMessage(starter.buildPrompt(brief))}
-                    className="group text-left bg-white dark:bg-[#14181E] border border-[#E4E7EC] dark:border-[#252B34] hover:border-[#14532D]/45 dark:hover:border-[#4ADE80]/45 rounded-xl overflow-hidden transition-colors duration-150 flex flex-col cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#14532D] dark:focus-visible:outline-[#4ADE80]"
+                    className="group text-left bg-white dark:bg-[#14181E] border border-[#E4E7EC] dark:border-[#252B34] hover:border-[#14532D]/45 dark:hover:border-[#4ADE80]/45 disabled:opacity-60 disabled:cursor-not-allowed rounded-xl overflow-hidden transition-colors duration-150 flex flex-col cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#14532D] dark:focus-visible:outline-[#4ADE80]"
                   >
                     {starter.image && (
                       <div className="aspect-[16/9] w-full overflow-hidden bg-[#EEF2F0] dark:bg-[#1B2028]">
@@ -242,7 +367,7 @@ export function ConciergeThread({
             </section>
           </div>
         ) : (
-          <div className="max-w-3xl mx-auto px-4 sm:px-8 py-6 space-y-6">
+          <div className="max-w-3xl mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
             {messages.map((message) => {
               const isUser = message.role === 'user';
 
@@ -252,53 +377,53 @@ export function ConciergeThread({
                   className={
                     isUser
                       ? 'flex flex-col items-end'
-                      : 'bg-white dark:bg-[#14181E] border border-[#E4E7EC] dark:border-[#252B34] rounded-xl p-5 sm:p-6'
+                      : 'bg-white dark:bg-[#14181E] border border-[#E4E7EC] dark:border-[#252B34] rounded-xl p-4 sm:p-6'
                   }
                 >
                   {isUser ? (
-                    <div className="max-w-[85%] sm:max-w-[78%]">
+                    <div className="max-w-[90%] sm:max-w-[78%]">
                       <div className="flex items-center justify-end gap-2 text-xs text-[#6B7280] dark:text-[#8490A0] mb-1.5">
                         <span>You</span>
                         <span aria-hidden="true">·</span>
                         <time className="font-mono tabular-nums">{message.timestamp}</time>
                       </div>
-                      <div className="bg-[#111827] dark:bg-[#1E6F43] text-white rounded-xl px-4 py-3 text-sm leading-relaxed">
+                      <div className="bg-[#111827] dark:bg-[#1E6F43] text-white rounded-xl px-3.5 sm:px-4 py-2.5 sm:py-3 text-sm leading-relaxed break-words">
                         {message.text}
                       </div>
                       {message.briefSummary && (
-                        <p className="mt-1.5 text-[11px] text-[#6B7280] dark:text-[#8490A0] text-right">
+                        <p className="mt-1.5 text-[11px] text-[#6B7280] dark:text-[#8490A0] text-right break-words">
                           {message.briefSummary}
                         </p>
                       )}
                     </div>
                   ) : (
-                    <div>
-                      <div className="flex items-center justify-between gap-4 pb-3 mb-3 border-b border-[#ECEEF2] dark:border-[#232933]">
-                        <div className="flex items-baseline gap-2 text-xs text-[#6B7280] dark:text-[#8490A0]">
-                          <span className="font-display text-sm font-medium text-[#111827] dark:text-[#F3F5F8]">
+                    <div className="min-w-0">
+                      <div className="flex items-center justify-between gap-3 pb-3 mb-3 border-b border-[#ECEEF2] dark:border-[#232933]">
+                        <div className="flex items-baseline gap-2 text-xs text-[#6B7280] dark:text-[#8490A0] min-w-0">
+                          <span className="font-display text-sm font-medium text-[#111827] dark:text-[#F3F5F8] shrink-0">
                             Quarter
                           </span>
                           <span aria-hidden="true">·</span>
-                          <span>Local Concierge</span>
+                          <span className="truncate">Local Concierge</span>
                         </div>
-                        <time className="text-xs font-mono tabular-nums text-[#6B7280] dark:text-[#8490A0]">
+                        <time className="text-xs font-mono tabular-nums text-[#6B7280] dark:text-[#8490A0] shrink-0">
                           {message.timestamp}
                         </time>
                       </div>
 
                       {message.error ? (
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-1">
-                          <div className="flex items-start gap-2.5 text-sm text-[#991B1B] dark:text-[#FCA5A5]">
+                          <div className="flex items-start gap-2.5 text-sm text-[#991B1B] dark:text-[#FCA5A5] min-w-0">
                             <AlertCircle
                               className="w-4 h-4 mt-0.5 shrink-0"
                               aria-hidden="true"
                             />
-                            <p>{message.text}</p>
+                            <p className="break-words">{message.text}</p>
                           </div>
                           <button
                             type="button"
                             onClick={onRetryLast}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#111827] dark:text-[#F3F5F8] border border-[#D1D5DB] dark:border-[#2C333E] hover:bg-[#F9FAFB] dark:hover:bg-[#1E242D] rounded-md whitespace-nowrap shrink-0 cursor-pointer"
+                            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 text-xs font-medium text-[#111827] dark:text-[#F3F5F8] border border-[#D1D5DB] dark:border-[#2C333E] hover:bg-[#F9FAFB] dark:hover:bg-[#1E242D] rounded-md whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-auto"
                           >
                             <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Try again</span>
@@ -350,13 +475,13 @@ export function ConciergeThread({
               <div
                 role="status"
                 aria-live="polite"
-                className="bg-white dark:bg-[#14181E] border border-[#E4E7EC] dark:border-[#252B34] rounded-xl p-5 sm:p-6"
+                className="bg-white dark:bg-[#14181E] border border-[#E4E7EC] dark:border-[#252B34] rounded-xl p-4 sm:p-6"
               >
-                <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#ECEEF2] dark:border-[#232933]">
-                  <span className="font-display text-sm font-medium text-[#111827] dark:text-[#F3F5F8]">
+                <div className="flex items-center justify-between gap-2 pb-3 mb-4 border-b border-[#ECEEF2] dark:border-[#232933]">
+                  <span className="font-display text-sm font-medium text-[#111827] dark:text-[#F3F5F8] shrink-0">
                     Quarter
                   </span>
-                  <span className="text-xs text-[#6B7280] dark:text-[#8490A0]">
+                  <span className="text-xs text-[#6B7280] dark:text-[#8490A0] truncate">
                     Curating weekend recommendations...
                   </span>
                 </div>
@@ -375,16 +500,16 @@ export function ConciergeThread({
       </div>
 
       {/* Composer Dock */}
-      <div className="bg-white dark:bg-[#14181E] border-t border-[#E4E7EC] dark:border-[#252B34] px-4 sm:px-8 py-3.5 transition-colors duration-200">
+      <div className="shrink-0 bg-white dark:bg-[#14181E] border-t border-[#E4E7EC] dark:border-[#252B34] px-3 sm:px-6 lg:px-8 py-2.5 sm:py-3.5 transition-colors duration-200">
         <div className="max-w-3xl mx-auto">
-          {messages.length > 0 && !isLoading && (
-            <div className="flex items-center gap-2 overflow-x-auto pb-2.5 editorial-scroll">
+          {messages.length > 0 && !isLoading && !isRateLimited && (
+            <div className="flex items-center gap-2 overflow-x-auto pb-2 editorial-scroll">
               {REFINEMENT_PROMPTS.map((item) => (
                 <button
                   key={item.label}
                   type="button"
                   onClick={() => onSendMessage(item.prompt)}
-                  className="px-3 py-1.5 text-xs font-medium text-[#4B5563] dark:text-[#A8B2C1] hover:text-[#111827] dark:hover:text-[#F3F5F8] bg-[#F8FAFC] dark:bg-[#1B2028] hover:bg-[#F3F4F6] dark:hover:bg-[#232933] border border-[#E4E7EC] dark:border-[#272E38] rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#14532D] dark:focus-visible:outline-[#4ADE80]"
+                  className="px-3 py-1.5 min-h-[34px] sm:min-h-[30px] text-xs font-medium text-[#4B5563] dark:text-[#A8B2C1] hover:text-[#111827] dark:hover:text-[#F3F5F8] bg-[#F8FAFC] dark:bg-[#1B2028] hover:bg-[#F3F4F6] dark:hover:bg-[#232933] border border-[#E4E7EC] dark:border-[#272E38] rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#14532D] dark:focus-visible:outline-[#4ADE80]"
                 >
                   {item.label}
                 </button>
@@ -394,7 +519,7 @@ export function ConciergeThread({
 
           <form
             onSubmit={handleSubmit}
-            className="flex items-end gap-2.5 bg-[#F8FAFC] dark:bg-[#1B2028] border border-[#D1D5DB] dark:border-[#2C333E] focus-within:border-[#14532D] dark:focus-within:border-[#4ADE80] focus-within:bg-white dark:focus-within:bg-[#1E242D] rounded-xl px-3.5 py-2.5 transition-colors"
+            className="flex items-end gap-2 bg-[#F8FAFC] dark:bg-[#1B2028] border border-[#D1D5DB] dark:border-[#2C333E] focus-within:border-[#14532D] dark:focus-within:border-[#4ADE80] focus-within:bg-white dark:focus-within:bg-[#1E242D] rounded-xl px-3 sm:px-3.5 py-2 sm:py-2.5 transition-colors"
           >
             <textarea
               ref={textareaRef}
@@ -402,18 +527,20 @@ export function ConciergeThread({
               value={draft}
               onChange={handleTextareaChange}
               onKeyDown={handleKeyDown}
-              disabled={isLoading}
+              disabled={isLoading || isRateLimited}
               aria-label="Ask Quarter for weekend recommendations"
               placeholder={
-                messages.length === 0
-                  ? `Ask about restaurants, parks, or activities in ${brief.neighborhood.trim() || 'your area'}...`
-                  : 'Ask a follow-up, swap a spot, or request a nearby park...'
+                isRateLimited
+                  ? `Hourly limit reached (10/10). Next request available in ${resetMinutes ?? 1}m.`
+                  : messages.length === 0
+                    ? `Ask about restaurants, parks, or activities in ${brief.neighborhood.trim() || 'your area'}...`
+                    : 'Ask a follow-up, swap a spot, or request a nearby park...'
               }
-              className="flex-1 bg-transparent text-sm text-[#111827] dark:text-[#F3F5F8] placeholder:text-[#6B7280] dark:placeholder:text-[#7D8898] resize-none focus:outline-none py-1.5 max-h-[140px] leading-relaxed"
+              className="flex-1 min-w-0 bg-transparent text-base sm:text-sm text-[#111827] dark:text-[#F3F5F8] placeholder:text-[#6B7280] dark:placeholder:text-[#7D8898] resize-none focus:outline-none py-1.5 max-h-[120px] sm:max-h-[140px] leading-relaxed disabled:opacity-70"
             />
             <button
               type="submit"
-              disabled={isLoading || !draft.trim()}
+              disabled={isLoading || isRateLimited || !draft.trim()}
               aria-label="Send message"
               className="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-[#14532D] hover:bg-[#166534] dark:bg-[#1E6F43] dark:hover:bg-[#23824F] disabled:bg-[#E4E7EC] dark:disabled:bg-[#232933] disabled:text-[#9CA3AF] dark:disabled:text-[#647080] text-white transition-colors shrink-0 cursor-pointer disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#14532D] dark:focus-visible:outline-[#4ADE80]"
             >
@@ -421,14 +548,34 @@ export function ConciergeThread({
             </button>
           </form>
 
-          <div className="mt-2.5 text-[11px] text-[#6B7280] dark:text-[#8490A0] flex flex-wrap items-center justify-between gap-2.5">
-            <span className="truncate max-w-full sm:max-w-[48%]">
-              Tailored to: {briefSummary}
-            </span>
+          <div className="mt-2 text-[11px] text-[#6B7280] dark:text-[#8490A0] flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0 flex-1">
+              {rateLimit && (
+                <span
+                  className={`font-mono tabular-nums whitespace-nowrap shrink-0 ${
+                    isRateLimited
+                      ? 'text-[#B91C1C] dark:text-[#FCA5A5] font-medium'
+                      : rateLimit.remaining <= 2
+                        ? 'text-[#B45309] dark:text-[#FCD34D] font-medium'
+                        : 'text-[#4B5563] dark:text-[#A8B2C1]'
+                  }`}
+                >
+                  {isRateLimited
+                    ? `0/${rateLimit.limit} left · resets in ${resetMinutes ?? 1}m`
+                    : `${rateLimit.remaining}/${rateLimit.limit} left this hour`}
+                </span>
+              )}
+              <span className="hidden md:inline text-[#D1D5DB] dark:text-[#3A4352]" aria-hidden="true">
+                ·
+              </span>
+              <span className="hidden md:block truncate min-w-0">
+                {briefSummary}
+              </span>
+            </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center justify-end gap-2 shrink-0">
               {activeProvider !== 'groq' && (
-                <span className="hidden md:inline text-[#6B7280] dark:text-[#8490A0] whitespace-nowrap">
+                <span className="hidden lg:inline text-[#6B7280] dark:text-[#8490A0] whitespace-nowrap">
                   Add GROQ_API_KEY in Secrets
                 </span>
               )}
@@ -438,17 +585,17 @@ export function ConciergeThread({
                 onClick={onToggleTheme}
                 aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
                 title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#4B5563] dark:text-[#A8B2C1] hover:text-[#111827] dark:hover:text-[#F3F5F8] bg-[#F8FAFC] dark:bg-[#1B2028] hover:bg-white dark:hover:bg-[#1E242D] border border-[#E4E7EC] dark:border-[#272E38] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#14532D] dark:focus-visible:outline-[#4ADE80]"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[36px] sm:min-h-[32px] text-xs font-medium text-[#4B5563] dark:text-[#A8B2C1] hover:text-[#111827] dark:hover:text-[#F3F5F8] bg-[#F8FAFC] dark:bg-[#1B2028] hover:bg-white dark:hover:bg-[#1E242D] border border-[#E4E7EC] dark:border-[#272E38] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#14532D] dark:focus-visible:outline-[#4ADE80]"
               >
                 {theme === 'dark' ? (
                   <>
                     <Sun className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span className="hidden sm:inline">Light</span>
+                    <span>Light</span>
                   </>
                 ) : (
                   <>
                     <Moon className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span className="hidden sm:inline">Dark</span>
+                    <span>Dark</span>
                   </>
                 )}
               </button>
