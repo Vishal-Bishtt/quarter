@@ -144,11 +144,20 @@ export async function ensureUserProfile(
     const rawBrief = (existing.brief as Partial<WeekendBrief> | null) ?? {};
     const normalizedBudget =
       (rawBrief.budget && LEGACY_BUDGET_MAP[rawBrief.budget]) || defaultBrief.budget;
+    const isLegacyDefault =
+      rawBrief.neighborhood === 'West Village, New York' &&
+      rawBrief.locationSource === 'preset';
 
     return {
       brief: {
         ...defaultBrief,
         ...rawBrief,
+        ...(isLegacyDefault
+          ? {
+              neighborhood: defaultBrief.neighborhood,
+              coordinates: defaultBrief.coordinates,
+            }
+          : {}),
         budget: normalizedBudget,
       },
       itinerary: Array.isArray(existing.itinerary)
