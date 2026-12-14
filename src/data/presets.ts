@@ -23,29 +23,34 @@ export interface NeighborhoodPreset {
 
 export const NEIGHBORHOOD_PRESETS: NeighborhoodPreset[] = [
   {
-    label: 'West Village, New York',
-    city: 'New York',
-    coordinates: { latitude: 40.7336, longitude: -74.0027 },
+    label: 'Indiranagar, Bangalore',
+    city: 'Bangalore',
+    coordinates: { latitude: 12.9784, longitude: 77.6408 },
   },
   {
-    label: 'Silver Lake, Los Angeles',
-    city: 'Los Angeles',
-    coordinates: { latitude: 34.0869, longitude: -118.2702 },
+    label: 'Bandra West, Mumbai',
+    city: 'Mumbai',
+    coordinates: { latitude: 19.0596, longitude: 72.8295 },
   },
   {
-    label: 'Hayes Valley, San Francisco',
-    city: 'San Francisco',
-    coordinates: { latitude: 37.7764, longitude: -122.4242 },
+    label: 'Hauz Khas, New Delhi',
+    city: 'New Delhi',
+    coordinates: { latitude: 28.5494, longitude: 77.2001 },
   },
   {
-    label: 'Wicker Park, Chicago',
-    city: 'Chicago',
-    coordinates: { latitude: 41.9088, longitude: -87.6796 },
+    label: 'Koregaon Park, Pune',
+    city: 'Pune',
+    coordinates: { latitude: 18.5362, longitude: 73.8940 },
   },
   {
-    label: 'Shoreditch, London',
-    city: 'London',
-    coordinates: { latitude: 51.5246, longitude: -0.0754 },
+    label: 'Jubilee Hills, Hyderabad',
+    city: 'Hyderabad',
+    coordinates: { latitude: 17.4326, longitude: 78.4071 },
+  },
+  {
+    label: 'Panaji, Goa',
+    city: 'Goa',
+    coordinates: { latitude: 15.4909, longitude: 73.8278 },
   },
 ];
 
@@ -96,8 +101,8 @@ export const GROUP_NOTE_OPTIONS: GroupNoteOption[] = [
 ];
 
 export const DEFAULT_BRIEF: WeekendBrief = {
-  neighborhood: 'West Village, New York',
-  coordinates: { latitude: 40.7336, longitude: -74.0027 },
+  neighborhood: 'Indiranagar, Bangalore',
+  coordinates: { latitude: 12.9784, longitude: 77.6408 },
   locationSource: 'preset',
   groupSize: 'couple',
   budget: '₹₹',

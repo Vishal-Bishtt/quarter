@@ -128,7 +128,7 @@ export function BriefSidebar({
 
       <div className="flex-1 min-h-0 overflow-y-auto editorial-scroll px-4 sm:px-6 lg:px-5 py-4 sm:py-5">
         <div className="max-w-2xl mx-auto w-full lg:max-w-none space-y-6">
-          {/* Recent Chats (Last 5 stored in Firestore) */}
+          {/* Recent Chats (Last 5 stored in Supabase) */}
           <section aria-labelledby="recent-chats-heading">
             <div className="flex items-center justify-between gap-2 mb-2">
               <div className="flex items-baseline gap-2 min-w-0">
