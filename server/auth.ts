@@ -1,5 +1,4 @@
-import { getApp, getApps, initializeApp } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
+import { createRemoteJWKSet, jwtVerify } from 'jose';
 import type { Request } from 'express';
 import firebaseConfig from '../firebase-applet-config.json' with { type: 'json' };
 
@@ -18,7 +17,11 @@ export class AuthHttpError extends Error {
   }
 }
 
-function getAdminAuth() {
+const FIREBASE_JWKS = createRemoteJWKSet(
+  new URL('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com')
+);
+
+export async function verifyRequestUser(req: Request): Promise<VerifiedUser> {
   const projectId = firebaseConfig.projectId;
   if (!projectId || projectId === 'remixed-project-id') {
     throw new AuthHttpError(
@@ -27,14 +30,6 @@ function getAdminAuth() {
     );
   }
 
-  const app = getApps().length
-    ? getApp()
-    : initializeApp({ projectId });
-
-  return getAuth(app);
-}
-
-export async function verifyRequestUser(req: Request): Promise<VerifiedUser> {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
     throw new AuthHttpError('Please sign in to use the concierge.', 401);
@@ -46,12 +41,27 @@ export async function verifyRequestUser(req: Request): Promise<VerifiedUser> {
   }
 
   try {
-    const decoded = await getAdminAuth().verifyIdToken(token);
-    if (!decoded.uid) {
+    const { payload } = await jwtVerify(token, FIREBASE_JWKS, {
+      algorithms: ['RS256'],
+      issuer: `https://securetoken.google.com/${projectId}`,
+      audience: projectId,
+    });
+
+    if (typeof payload.sub !== 'string' || payload.sub.length === 0) {
       throw new AuthHttpError('Unable to verify your account. Please sign in again.', 401);
     }
 
-    if (decoded.email_verified !== true) {
+    if (
+      typeof payload.auth_time !== 'number' ||
+      payload.auth_time > Math.floor(Date.now() / 1000) + 60
+    ) {
+      throw new AuthHttpError(
+        'Your session expired or is invalid. Please sign in again.',
+        401
+      );
+    }
+
+    if (payload.email_verified !== true) {
       throw new AuthHttpError(
         'Please verify your email address before sending concierge requests.',
         403
@@ -59,9 +69,9 @@ export async function verifyRequestUser(req: Request): Promise<VerifiedUser> {
     }
 
     return {
-      uid: decoded.uid,
-      email: decoded.email ?? '',
-      name: typeof decoded.name === 'string' ? decoded.name : '',
+      uid: payload.sub,
+      email: typeof payload.email === 'string' ? payload.email : '',
+      name: typeof payload.name === 'string' ? payload.name : '',
       emailVerified: true,
     };
   } catch (error) {
