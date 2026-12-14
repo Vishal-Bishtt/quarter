@@ -671,15 +671,15 @@ export default function App() {
               </div>
             </div>
           ) : (
-            <div className="flex-1 min-h-0 max-w-[1680px] w-full mx-auto flex overflow-hidden 2xl:border-x 2xl:border-[#E4E7EC] dark:2xl:border-[#252B34]">
+            <div className="flex-1 min-h-0 w-full flex overflow-hidden">
               {/* Left Rail: Recent Chats + Weekend Brief */}
               <div
                 className={`${
                   activePanel === 'brief'
-                    ? 'flex w-full lg:w-[276px] xl:w-[292px] 2xl:w-[312px]'
+                    ? 'flex w-full lg:w-[300px] xl:w-[320px] 2xl:w-[348px]'
                     : activePanel === 'plan'
-                      ? 'hidden xl:flex xl:w-[292px] 2xl:w-[312px]'
-                      : 'hidden lg:flex lg:w-[276px] xl:w-[292px] 2xl:w-[312px]'
+                      ? 'hidden xl:flex xl:w-[320px] 2xl:w-[348px]'
+                      : 'hidden lg:flex lg:w-[300px] xl:w-[320px] 2xl:w-[348px]'
                 } shrink-0 h-full min-h-0`}
               >
                 <BriefSidebar
@@ -734,8 +734,8 @@ export default function App() {
               <div
                 className={`${
                   activePanel === 'plan'
-                    ? 'flex w-full lg:w-[320px] xl:w-[328px] 2xl:w-[356px]'
-                    : 'hidden xl:flex xl:w-[328px] 2xl:w-[356px]'
+                    ? 'flex w-full lg:w-[330px] xl:w-[356px] 2xl:w-[392px]'
+                    : 'hidden xl:flex xl:w-[356px] 2xl:w-[392px]'
                 } shrink-0 h-full min-h-0`}
               >
                 <ItineraryPanel

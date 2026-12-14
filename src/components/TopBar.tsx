@@ -17,7 +17,7 @@ export function TopBar({
 }: TopBarProps) {
   return (
     <header className="sticky top-0 z-30 shrink-0 bg-white/95 dark:bg-[#14181E]/95 backdrop-blur-sm border-b border-[#E4E7EC] dark:border-[#252B34] transition-colors duration-200">
-      <div className="max-w-[1680px] mx-auto px-3.5 sm:px-6 h-12 md:h-14 flex items-center justify-between gap-4 lg:gap-8">
+      <div className="w-full px-3.5 sm:px-6 h-12 md:h-14 flex items-center justify-between gap-4 lg:gap-8">
         {/* Zone 1: Single-element Brand Wordmark */}
         <button
           type="button"

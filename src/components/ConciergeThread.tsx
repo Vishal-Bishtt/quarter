@@ -402,7 +402,7 @@ export function ConciergeThread({
         </div>
 
         {messages.length === 0 ? (
-          <div className="max-w-3xl mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-7 space-y-5 sm:space-y-6">
+          <div className="max-w-5xl mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-7 space-y-5 sm:space-y-6">
             {/* Hero Editorial Frame (auto-expands safely on narrow screens so text never clips) */}
             <section className="relative overflow-hidden rounded-xl border border-[#E4E7EC] dark:border-[#252B34] bg-[#111827] min-h-[235px] sm:min-h-[268px] md:min-h-[290px]">
               <EditorialImage
@@ -520,7 +520,7 @@ export function ConciergeThread({
             </section>
           </div>
         ) : (
-          <div className="max-w-3xl mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
+          <div className="max-w-5xl mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
             {messages.map((message) => {
               const isUser = message.role === 'user';
 
@@ -644,7 +644,7 @@ export function ConciergeThread({
                                         </ReactMarkdown>
                                       </div>
 
-                                      <div className="w-full sm:w-44 md:w-48 shrink-0 bg-[#F8FAFC] dark:bg-[#1B2028] border border-[#E4E7EC] dark:border-[#272E38] rounded-xl overflow-hidden">
+                                      <div className="w-full sm:w-48 lg:w-56 shrink-0 bg-[#F8FAFC] dark:bg-[#1B2028] border border-[#E4E7EC] dark:border-[#272E38] rounded-xl overflow-hidden">
                                         <a
                                           href={place.uri}
                                           target="_blank"
@@ -749,7 +749,7 @@ export function ConciergeThread({
 
       {/* Composer Dock */}
       <div className="shrink-0 bg-white dark:bg-[#14181E] border-t border-[#E4E7EC] dark:border-[#252B34] px-3 sm:px-6 lg:px-8 py-2.5 sm:py-3.5 transition-colors duration-200">
-        <div className="max-w-3xl mx-auto">
+        <div className="max-w-5xl mx-auto">
           {messages.length > 0 && !isLoading && !isRateLimited && (
             <div className="flex items-center gap-2 overflow-x-auto pb-2 editorial-scroll">
               {REFINEMENT_PROMPTS.map((item) => (
