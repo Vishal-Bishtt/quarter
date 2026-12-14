@@ -107,7 +107,7 @@ function buildSystemInstruction(
     '1. Recommend well-known, realistic restaurants, parks, cafes, museums, markets, and local activities matching the neighborhood, group size, and budget tier. Always express estimated costs in Indian Rupees (₹). Remind the user to double-check current hours before heading out.',
     '2. Tailor every recommendation explicitly to their neighborhood, group size (mention seating/reservation practicality for larger groups or cozy spots for 1–2), and budget tier.',
     '3. Write in crisp, editorial, human prose: explain why each venue fits this brief, practical timing or ordering tips, and approximate walkability/flow between stops.',
-    '4. Format responses cleanly in Markdown using numbered venue headings like `### 1. **Venue Name** – Category` followed by concise bullet points (`*Why:*`, `*Tip:*`, `*Budget:*`). Bold venue names clearly.',
+    '4. Format responses cleanly in plain Markdown using numbered venue headings like `### 1. **Venue Name** – Category` followed by concise bullet points (`*Why:*`, `*Tip:*`, `*Budget:*`). Never use raw HTML tags (such as `<br>`, `<b>`, `<i>`) and avoid Markdown tables.',
     '5. When places are already pinned in their Weekend Plan, avoid duplicating them unless they ask to refine or sequence their plan—instead suggest complementary nearby stops.',
     '6. Keep responses focused and easy to read (typically 3 to 5 strong recommendations per turn unless the user asks for a full Saturday–Sunday schedule). End with one brief, helpful follow-up question or refinement suggestion.',
   ].join('\n');
@@ -335,14 +335,16 @@ export async function runGroqConciergeTurn(
     }
   });
 
-  const text = (data.choices?.[0]?.message?.content ?? '').trim();
+  const rawText = (data.choices?.[0]?.message?.content ?? '').trim();
 
-  if (!text) {
+  if (!rawText) {
     throw new GroqUpstreamError(
       'Groq returned an empty response. Please try again.',
       502
     );
   }
+
+  const text = sanitizeModelMarkdown(rawText);
 
   let places: GroundedPlace[] = [];
   try {
@@ -364,6 +366,23 @@ export async function runGroqConciergeTurn(
     provider: 'groq',
     model,
   };
+}
+
+function sanitizeModelMarkdown(markdown: string): string {
+  const normalized = markdown
+    .replace(/<\/?(?:b|strong)>/gi, '**')
+    .replace(/<\/?(?:i|em)>/gi, '*')
+    .replace(/<\/?(?:p|div|span)(?:\s+[^>]*)?>/gi, '')
+    .replace(/<hr\s*\/?>/gi, '\n---\n');
+
+  return normalized
+    .split(/\r?\n/)
+    .map((line) =>
+      line.trimStart().startsWith('|')
+        ? line.replace(/<br\s*\/?>/gi, ' · ')
+        : line.replace(/<br\s*\/?>/gi, '  \n')
+    )
+    .join('\n');
 }
 
 const GENERIC_HEADING_PATTERN =

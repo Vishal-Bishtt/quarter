@@ -108,6 +108,23 @@ interface AssistantSection {
   place?: GroundedPlace;
 }
 
+function sanitizeMarkdownHtml(markdown: string): string {
+  const normalized = markdown
+    .replace(/<\/?(?:b|strong)>/gi, '**')
+    .replace(/<\/?(?:i|em)>/gi, '*')
+    .replace(/<\/?(?:p|div|span)(?:\s+[^>]*)?>/gi, '')
+    .replace(/<hr\s*\/?>/gi, '\n---\n');
+
+  return normalized
+    .split(/\r?\n/)
+    .map((line) =>
+      line.trimStart().startsWith('|')
+        ? line.replace(/<br\s*\/?>/gi, ' · ')
+        : line.replace(/<br\s*\/?>/gi, '  \n')
+    )
+    .join('\n');
+}
+
 function normalizeMatchText(value: string): string {
   return value
     .toLowerCase()
@@ -567,8 +584,9 @@ export function ConciergeThread({
                         </div>
                       ) : (
                         (() => {
+                          const cleanText = sanitizeMarkdownHtml(message.text);
                           const { sections, unmatchedPlaces } = splitAssistantSections(
-                            message.text,
+                            cleanText,
                             message.places || []
                           );
                           const markdownComponents = {
