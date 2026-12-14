@@ -17,6 +17,15 @@ interface CacheEntry<T> {
 
 const neighborhoodCache = new Map<string, CacheEntry<NeighborhoodPhotosResponse>>();
 const placeCache = new Map<string, CacheEntry<GroundedPlace | null>>();
+const reverseGeocodeCache = new Map<string, CacheEntry<ReverseGeocodeResult>>();
+
+export interface ReverseGeocodeResult {
+  postalCode: string | null;
+  locality: string | null;
+  city: string | null;
+  label: string;
+  coordinates: GeoCoordinates;
+}
 
 export function isGoogleMapsConfigured(): boolean {
   return Boolean(process.env.GOOGLE_MAPS_API_KEY?.trim());
@@ -432,4 +441,167 @@ export async function resolveVenuePlaces(
     }
   }
   return places;
+}
+
+function formatPostalAreaLabel(
+  locality: string | null,
+  city: string | null,
+  postalCode: string | null,
+  coarseLat: number,
+  coarseLng: number
+): string {
+  const parts: string[] = [];
+  if (locality) parts.push(locality);
+  if (city && city.toLowerCase() !== (locality ?? '').toLowerCase()) {
+    parts.push(city);
+  }
+
+  const base = parts.join(', ');
+  if (base && postalCode) {
+    return `${base} (${postalCode})`;
+  }
+  if (base) {
+    return base;
+  }
+  if (postalCode) {
+    return `Postal code ${postalCode}`;
+  }
+  return `Near ${coarseLat.toFixed(2)}, ${coarseLng.toFixed(2)}`;
+}
+
+export async function reverseGeocodePostalArea(
+  latitude: number,
+  longitude: number
+): Promise<ReverseGeocodeResult> {
+  const coarseLat = Number(latitude.toFixed(2));
+  const coarseLng = Number(longitude.toFixed(2));
+  const cacheKey = `${coarseLat}|${coarseLng}|${isGoogleMapsConfigured() ? 'g' : 'o'}`;
+
+  const cached = reverseGeocodeCache.get(cacheKey);
+  if (cached && Date.now() < cached.expiresAt) {
+    return cached.value;
+  }
+
+  let postalCode: string | null = null;
+  let locality: string | null = null;
+  let city: string | null = null;
+  let outLat = coarseLat;
+  let outLng = coarseLng;
+
+  const apiKey = process.env.GOOGLE_MAPS_API_KEY?.trim();
+  if (apiKey) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    try {
+      const url = `https://maps.googleapis.com/maps/api/geocode/json?latlng=${coarseLat},${coarseLng}&result_type=postal_code|sublocality|locality&key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(url, { signal: controller.signal });
+      if (res.ok) {
+        const data = (await res.json()) as {
+          results?: Array<{
+            address_components?: Array<{
+              long_name?: string;
+              types?: string[];
+            }>;
+            geometry?: {
+              location?: { lat?: number; lng?: number };
+            };
+            types?: string[];
+          }>;
+        };
+
+        for (const result of data.results ?? []) {
+          for (const comp of result.address_components ?? []) {
+            const types = comp.types ?? [];
+            const name = comp.long_name?.trim();
+            if (!name) continue;
+            if (!postalCode && types.includes('postal_code')) {
+              postalCode = name;
+              if (
+                typeof result.geometry?.location?.lat === 'number' &&
+                typeof result.geometry?.location?.lng === 'number'
+              ) {
+                outLat = Number(result.geometry.location.lat.toFixed(2));
+                outLng = Number(result.geometry.location.lng.toFixed(2));
+              }
+            } else if (
+              !locality &&
+              (types.includes('sublocality_level_1') || types.includes('neighborhood'))
+            ) {
+              locality = name;
+            } else if (!city && types.includes('locality')) {
+              city = name;
+            }
+          }
+        }
+      }
+    } catch {
+      // Fall through to Nominatim
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  if (!postalCode) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    try {
+      const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${coarseLat}&lon=${coarseLng}&zoom=14&addressdetails=1`;
+      const res = await fetch(url, {
+        headers: {
+          'User-Agent': 'QuarterConcierge/1.0 (https://quarter-rho.vercel.app)',
+        },
+        signal: controller.signal,
+      });
+      if (res.ok) {
+        const data = (await res.json()) as {
+          address?: {
+            postcode?: string;
+            suburb?: string;
+            neighbourhood?: string;
+            city_district?: string;
+            city?: string;
+            town?: string;
+            state_district?: string;
+            state?: string;
+          };
+        };
+        const addr = data.address;
+        if (addr) {
+          postalCode = addr.postcode?.trim() || postalCode;
+          locality =
+            locality ||
+            addr.suburb?.trim() ||
+            addr.neighbourhood?.trim() ||
+            addr.city_district?.trim() ||
+            null;
+          city =
+            city ||
+            addr.city?.trim() ||
+            addr.town?.trim() ||
+            addr.state_district?.trim() ||
+            addr.state?.trim() ||
+            null;
+        }
+      }
+    } catch {
+      // Keep fallback values
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  const result: ReverseGeocodeResult = {
+    postalCode,
+    locality,
+    city,
+    label: formatPostalAreaLabel(locality, city, postalCode, outLat, outLng),
+    coordinates: { latitude: outLat, longitude: outLng },
+  };
+
+  reverseGeocodeCache.set(cacheKey, {
+    expiresAt: Date.now() + 60 * 60 * 1000,
+    value: result,
+  });
+
+  return result;
 }

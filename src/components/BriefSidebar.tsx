@@ -70,22 +70,52 @@ export function BriefSidebar({
     setGeoMessage(null);
 
     navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const { latitude, longitude } = position.coords;
+      async (position) => {
+        const coarseLat = Number(position.coords.latitude.toFixed(2));
+        const coarseLng = Number(position.coords.longitude.toFixed(2));
+
+        try {
+          const res = await fetch(
+            `/api/maps/reverse-geocode?lat=${coarseLat}&lng=${coarseLng}`
+          );
+          if (res.ok) {
+            const data = (await res.json()) as {
+              postalCode?: string | null;
+              label?: string;
+              coordinates?: { latitude: number; longitude: number };
+            };
+            onChange({
+              ...brief,
+              neighborhood: data.label || `Near ${coarseLat.toFixed(2)}, ${coarseLng.toFixed(2)}`,
+              coordinates: data.coordinates || { latitude: coarseLat, longitude: coarseLng },
+              locationSource: 'gps',
+            });
+            setGeoMessage(
+              data.postalCode
+                ? `Using postal code ${data.postalCode} area for nearby recommendations.`
+                : 'Using your approximate postal area for nearby recommendations.'
+            );
+            setLocating(false);
+            return;
+          }
+        } catch {
+          // Fall back to coarse 2-decimal coordinates
+        }
+
         onChange({
           ...brief,
-          neighborhood: `Near ${latitude.toFixed(3)}, ${longitude.toFixed(3)}`,
-          coordinates: { latitude, longitude },
+          neighborhood: `Near ${coarseLat.toFixed(2)}, ${coarseLng.toFixed(2)}`,
+          coordinates: { latitude: coarseLat, longitude: coarseLng },
           locationSource: 'gps',
         });
         setLocating(false);
-        setGeoMessage('Using your live coordinates for nearby results.');
+        setGeoMessage('Using your approximate postal area for nearby recommendations.');
       },
       () => {
         setLocating(false);
         setGeoMessage('Location permission denied. Enter any neighborhood or city name instead.');
       },
-      { enableHighAccuracy: false, timeout: 8000 }
+      { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 }
     );
   };
 
@@ -267,8 +297,10 @@ export function BriefSidebar({
 
             {brief.coordinates && (
               <p className="mt-1.5 text-[11px] font-mono tabular-nums text-[#6B7280] dark:text-[#8490A0]">
-                {brief.locationSource === 'gps' ? 'GPS anchored' : 'Area coordinates'} ·{' '}
-                {brief.coordinates.latitude.toFixed(4)}, {brief.coordinates.longitude.toFixed(4)}
+                {brief.locationSource === 'gps' ? 'Postal area' : 'Area coordinates'} ·{' '}
+                {brief.locationSource === 'gps'
+                  ? `${brief.coordinates.latitude.toFixed(2)}, ${brief.coordinates.longitude.toFixed(2)}`
+                  : `${brief.coordinates.latitude.toFixed(4)}, ${brief.coordinates.longitude.toFixed(4)}`}
               </p>
             )}
 

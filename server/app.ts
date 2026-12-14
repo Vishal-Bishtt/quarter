@@ -7,7 +7,7 @@ import {
   isGroqConfigured,
   runGroqConciergeTurn,
 } from './groq.ts';
-import { getNeighborhoodPhotos } from './maps.ts';
+import { getNeighborhoodPhotos, reverseGeocodePostalArea } from './maps.ts';
 import {
   CHAT_REQUESTS_PER_HOUR,
   consumeAuthAttempt,
@@ -54,6 +54,31 @@ export function createApiApp(): Express {
       res.json(photos);
     } catch {
       res.json({ source: 'fallback', hero: null, dining: null, parks: null });
+    }
+  });
+
+  app.get('/api/maps/reverse-geocode', async (req, res) => {
+    const lat = Number(req.query.lat);
+    const lng = Number(req.query.lng);
+
+    if (
+      !Number.isFinite(lat) ||
+      !Number.isFinite(lng) ||
+      lat < -90 ||
+      lat > 90 ||
+      lng < -180 ||
+      lng > 180
+    ) {
+      res.status(400).json({ error: 'Valid lat and lng query parameters are required.' });
+      return;
+    }
+
+    try {
+      const result = await reverseGeocodePostalArea(lat, lng);
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+      res.json(result);
+    } catch {
+      res.status(500).json({ error: 'Unable to resolve postal area right now.' });
     }
   });
 
