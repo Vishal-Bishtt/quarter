@@ -1,28 +1,29 @@
 # Quarter — Local Weekend Concierge
 
-Quarter is a conversational local weekend concierge web application that helps you plan neighborhood restaurants, coffee spots, parks, markets, and full Saturday–Sunday itineraries tailored to your location, group size, timing window, and budget in Indian Rupees (`₹`–`₹₹₹₹`).
+**Live App:** [quarter-rho.vercel.app](https://quarter-rho.vercel.app)
+
+Quarter is a conversational local weekend concierge web application for planning neighborhood restaurants, coffee spots, parks, markets, and Saturday–Sunday itineraries tailored to your location, group size, timing window, and budget in Indian Rupees (`₹`–`₹₹₹₹`).
 
 ## Features
 
-- **Welcome & Authentication Flow**: Opens with an animated **Welcome to Quarter** splash screen that transitions smoothly into a dedicated Sign In / Sign Up experience.
-- **Google Auth & Email/Password Sign-In**: Supports one-click Google Sign-In (`signInWithPopup`) as well as email/password sign-up with email verification and password reset, backed by Firebase Authentication.
+- **Welcome & Authentication**: Animated opening splash screen leading into Sign In / Sign Up with Google OAuth (PKCE) and email/password authentication (email verification and password reset) via Supabase Auth.
 - **Server-Side Rate Limiting**:
-  - **Concierge quota**: Enforces a verified per-user limit of **10 requests per hour** via Firebase ID token verification (`Authorization: Bearer <token>`), with a live remaining-request counter in the composer.
-  - **Auth protection**: Server-side sliding-window throttling on sign-in, sign-up, Google auth, and password reset endpoints to mitigate brute-force attempts.
-- **Last 5 Chat History & Quick New Chat**:
-  - Top-bar **`+`** action starts a fresh conversation without clearing your saved history or pinned weekend itinerary.
-  - Automatically stores and syncs each user's **last 5 conversations**, weekend preferences, and pinned itinerary in Cloud Firestore with owner-only security rules (`firestore.rules`).
-- **Tailored Weekend Brief**: Configure neighborhood/city (including live GPS coordinates or quick presets), group size, `₹`–`₹₹₹₹` budget tiers, timing windows, interests, and practical notes.
-- **Weekend Plan Builder**: Pin recommended places or add custom stops to Saturday and Sunday slots (`Morning`, `Afternoon`, `Evening`), reorder stops, add notes, and ask the concierge to optimize your route.
-- **Groq-Powered Models**: Proxies requests server-side through the Groq Chat Completions API with an animated model selector.
-- **Responsive Design & Theme Support**: Full Light and Dark themes with a responsive 1-pane mobile (+ bottom tab bar), 2-pane tablet/laptop, and 3-pane desktop workspace.
+  - **Concierge quota**: Enforces 10 requests per hour per verified user (`Authorization: Bearer <token>` verified via Supabase Auth), with a live remaining-request counter in the composer.
+  - **Auth protection**: Sliding-window throttling on sign-in, sign-up, Google OAuth, and password reset attempts.
+- **Persistent Workspace & Last 5 Chats**:
+  - Top-bar **`+`** action starts a new conversation without clearing saved history or your pinned itinerary.
+  - Stores each user's weekend brief, pinned itinerary (up to 40 stops), and last 5 chat sessions (up to 60 messages each) in Supabase Postgres (`public.user_profiles`, `public.chat_sessions`) with owner-only Row Level Security (RLS).
+- **Weekend Brief**: Configure neighborhood or city (including live GPS coordinates or presets), group size, `₹`–`₹₹₹₹` budget tiers, timing windows, focus areas, and practical notes.
+- **Weekend Plan Builder**: Pin recommended places or add custom stops to Saturday and Sunday slots (`Morning`, `Afternoon`, `Evening`), reorder stops, add notes, and ask the concierge to optimize the route.
+- **Groq Model Picker**: Proxies chat completions server-side through the Groq API with a model selector.
+- **Responsive Light & Dark Themes**: 1-pane mobile layout with bottom navigation, 2-pane tablet/laptop layout, and 3-pane desktop workspace.
 
 ## Tech Stack
 
-- **Frontend**: React 19, TypeScript, Vite 8, Tailwind CSS v4, `motion/react`, `lucide-react`, `react-markdown` + `remark-gfm`
-- **Backend / Serverless API**: Express 4 (shared between local `server.ts` and Vercel Serverless entry `api/index.ts`), `firebase-admin/auth` token verification
-- **Database & Auth**: Firebase Authentication & Cloud Firestore (`firebase-applet-config.json`, `firestore.rules`)
-- **Inference API**: Groq Chat Completions API (`GROQ_API_KEY`)
+- **Frontend**: React 19, TypeScript, Vite 8, Tailwind CSS v4, `motion/react`, `lucide-react`, `react-markdown`, `remark-gfm`, `@supabase/supabase-js`
+- **Backend / Serverless API**: Express 4 (`server.ts` locally, `api/index.ts` on Vercel), Supabase Auth token verification (`server/auth.ts`)
+- **Database & Auth**: Supabase Postgres with RLS, Supabase Auth (Google OAuth & Email/Password)
+- **Inference**: Groq Chat Completions API (`GROQ_API_KEY`)
 
 ## Project Structure
 
@@ -31,10 +32,10 @@ Quarter is a conversational local weekend concierge web application that helps y
 │   └── index.ts                 # Vercel Serverless entry point exporting Express API
 ├── server/
 │   ├── app.ts                   # Shared Express API routes (/api/*)
-│   ├── auth.ts                  # Firebase ID token & email_verified verification
+│   ├── auth.ts                  # Supabase Auth token & email confirmation verification
 │   ├── groq.ts                  # Groq Chat Completions client & prompt builder
 │   └── rateLimiter.ts           # Sliding-window rate limiters (chat & auth)
-├── server.ts                    # Local dev (Vite middleware) & Node production server
+├── server.ts                    # Local dev (Vite middleware) & Node server
 ├── src/
 │   ├── components/
 │   │   ├── AuthPage.tsx         # Sign In / Sign Up & email verification gate
@@ -43,29 +44,30 @@ Quarter is a conversational local weekend concierge web application that helps y
 │   │   ├── ErrorBoundary.tsx    # Top-level React error boundary
 │   │   ├── GroundedPlaceList.tsx# Recommended place cards
 │   │   ├── ItineraryPanel.tsx   # Saturday / Sunday plan builder
-│   │   ├── ModelPicker.tsx      # Animated Groq model selector
+│   │   ├── ModelPicker.tsx      # Groq model selector
 │   │   ├── TopBar.tsx           # 3-zone header (+ new chat) & mobile bottom nav
-│   │   └── WelcomeSplash.tsx    # Opening "Welcome to Quarter" transition
+│   │   └── WelcomeSplash.tsx    # Opening welcome transition
 │   ├── data/presets.ts          # Neighborhood presets, Rupee budget tiers & prompts
 │   ├── lib/
-│   │   ├── firebase.ts          # Firebase Web SDK & Firestore initialization
-│   │   └── firestoreStore.ts    # User workspace & last-5-chats persistence
+│   │   ├── supabase.ts          # Supabase client initialization & auth helpers
+│   │   └── supabaseStore.ts     # User workspace & last-5-chats persistence
 │   ├── types/concierge.ts       # Shared TypeScript interfaces
 │   ├── App.tsx                  # Auth flow, state hydration & responsive layout
 │   ├── index.css                # Tailwind v4 theme tokens & typography
 │   └── main.tsx                 # App entry wrapped in ErrorBoundary
-├── firestore.rules              # Owner-isolated Cloud Firestore security rules
-├── firebase-blueprint.json      # Firestore schema blueprint
 ├── vercel.json                  # Vercel build, SPA & /api/* rewrites config
-└── .env.example                 # Required environment variable template
+└── .env.example                 # Environment variable template
 ```
 
 ## Environment Variables
 
-Copy `.env.example` to `.env` for local development and set the same variables in Vercel:
+Copy `.env.example` to `.env` for local development and configure the same variables in Vercel:
 
 | Variable | Required | Description |
 | --- | --- | --- |
+| `VITE_SUPABASE_URL` | Yes | Supabase project URL |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Yes | Supabase publishable (or anon) API key |
+| `VITE_APP_URL` | No | Public app origin used for auth redirects (defaults to `https://quarter-rho.vercel.app`) |
 | `GROQ_API_KEY` | Yes | Server-side Groq API key (never exposed to the browser) |
 | `GROQ_MODEL` | No | Optional default Groq model ID override |
 | `PORT` | No | Local server port (defaults to `3000`) |
@@ -74,49 +76,25 @@ Copy `.env.example` to `.env` for local development and set the same variables i
 
 ```bash
 npm install
+cp .env.example .env
 npm run dev
 ```
 
 The app runs on `http://localhost:3000` with both the Vite frontend and Express `/api/*` routes served together.
 
-To run type-checking and build a production bundle:
+To type-check and build:
 
 ```bash
 npm run lint
 npm run build
 ```
 
-## Deploying on Vercel via GitHub
+## Deployment (Vercel + Supabase Auth)
 
-This repository includes `vercel.json` and `api/index.ts` so both the Vite frontend and all `/api/*` endpoints deploy seamlessly on Vercel.
-
-### 1. Push the project to GitHub
-
-```bash
-git init
-git add .
-git commit -m "Initial commit: Quarter weekend concierge"
-git branch -M main
-git remote add origin https://github.com/<your-username>/<your-repo>.git
-git push -u origin main
-```
-
-### 2. Import into Vercel
-
-1. Go to [vercel.com/new](https://vercel.com/new) and sign in with GitHub.
-2. Select your repository and click **Import**.
-3. Vercel automatically detects `vercel.json`:
-   - **Build Command**: `npm run build`
-   - **Output Directory**: `dist`
-4. Open **Environment Variables** and add:
-   - `GROQ_API_KEY` = your Groq API key
-5. Click **Deploy**.
-
-### 3. Configure Firebase for your Vercel Domain
-
-1. Open the [Firebase Console](https://console.firebase.google.com/) for your project (`firebase-applet-config.json`).
-2. Go to **Authentication → Settings → Authorized domains** and add your deployed Vercel domain (e.g., `your-app.vercel.app` and any custom domain) so Google Sign-In works in production.
-3. Under **Authentication → Sign-in method**, ensure **Google** is enabled and enable **Email/Password** if you want email sign-ups.
-4. Review and deploy `firestore.rules` before sharing your deployment broadly.
-
-> **Note on Serverless Rate Limiting**: The built-in sliding-window rate limiter runs in-memory per Node.js serverless instance (`server/rateLimiter.ts`). For strict global rate limiting across high-traffic multi-region Vercel deployments, back the counters with an external store such as Upstash Redis or Vercel KV.
+1. **Vercel**: Connect the repository (`vercel.json` configures `npm run build`, `dist`, and `/api/*` rewrites) and add `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_APP_URL`, and `GROQ_API_KEY` under **Project Settings → Environment Variables**.
+2. **Supabase Auth**:
+   - Under **Authentication → URL Configuration**, set **Site URL** to `https://quarter-rho.vercel.app` and add `https://quarter-rho.vercel.app/**` to **Redirect URLs**.
+   - Under **Authentication → Sign In / Providers → Google**, enable Google and set your Google OAuth **Client ID** and **Client Secret**.
+3. **Google Cloud Console**:
+   - Add `https://quarter-rho.vercel.app` and `https://<project-ref>.supabase.co` to **Authorized JavaScript origins**.
+   - Add `https://<project-ref>.supabase.co/auth/v1/callback` to **Authorized redirect URIs**.
