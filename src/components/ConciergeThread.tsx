@@ -20,6 +20,9 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { EASE_SMOOTH, gsap, useGSAP } from '../lib/gsap.ts';
+import { Badge } from './ui/badge.tsx';
+import { Button } from './ui/button.tsx';
 import {
   formatBriefSummary,
   HERO_PROMENADE_IMAGE,
@@ -207,8 +210,66 @@ export function ConciergeThread({
   const [mobileChatsOpen, setMobileChatsOpen] = useState(false);
   const [neighborhoodPhotos, setNeighborhoodPhotos] =
     useState<NeighborhoodPhotosResponse | null>(null);
+  const welcomeRef = useRef<HTMLDivElement | null>(null);
+  const threadRef = useRef<HTMLDivElement | null>(null);
   const scrollEndRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  useGSAP(
+    () => {
+      if (messages.length !== 0) return;
+      const mm = gsap.matchMedia();
+      mm.add(
+        { reduceMotion: '(prefers-reduced-motion: reduce)' },
+        (context) => {
+          if (context.conditions?.reduceMotion) return;
+          const tl = gsap.timeline({ defaults: { ease: EASE_SMOOTH } });
+          tl.fromTo(
+            '[data-hero-frame]',
+            { y: 18, autoAlpha: 0, scale: 0.988 },
+            { y: 0, autoAlpha: 1, scale: 1, duration: 0.55 }
+          ).fromTo(
+            '[data-starter-card]',
+            { y: 16, autoAlpha: 0 },
+            { y: 0, autoAlpha: 1, duration: 0.42, stagger: 0.075 },
+            '-=0.3'
+          );
+        }
+      );
+    },
+    { scope: welcomeRef, dependencies: [messages.length] }
+  );
+
+  useGSAP(
+    () => {
+      if (messages.length === 0) return;
+      const mm = gsap.matchMedia();
+      mm.add(
+        { reduceMotion: '(prefers-reduced-motion: reduce)' },
+        (context) => {
+          if (context.conditions?.reduceMotion) return;
+          gsap.fromTo(
+            '[data-message-latest="true"]',
+            { y: 14, autoAlpha: 0 },
+            { y: 0, autoAlpha: 1, duration: 0.38, ease: EASE_SMOOTH }
+          );
+          gsap.fromTo(
+            '[data-message-latest="true"] [data-venue-card]',
+            { x: 10, autoAlpha: 0 },
+            {
+              x: 0,
+              autoAlpha: 1,
+              duration: 0.36,
+              stagger: 0.065,
+              ease: EASE_SMOOTH,
+              delay: 0.08,
+            }
+          );
+        }
+      );
+    },
+    { scope: threadRef, dependencies: [messages.length] }
+  );
 
   useEffect(() => {
     const area = brief.neighborhood.trim();
@@ -402,9 +463,15 @@ export function ConciergeThread({
         </div>
 
         {messages.length === 0 ? (
-          <div className="max-w-5xl mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-7 space-y-5 sm:space-y-6">
+          <div
+            ref={welcomeRef}
+            className="max-w-5xl mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-7 space-y-5 sm:space-y-6"
+          >
             {/* Hero Editorial Frame (auto-expands safely on narrow screens so text never clips) */}
-            <section className="relative overflow-hidden rounded-xl border border-[#E4E7EC] dark:border-[#252B34] bg-[#111827] min-h-[235px] sm:min-h-[268px] md:min-h-[290px]">
+            <section
+              data-hero-frame
+              className="relative overflow-hidden rounded-2xl border border-border bg-[#111827] shadow-sm ring-1 ring-black/5 dark:ring-white/5 min-h-[235px] sm:min-h-[268px] md:min-h-[290px]"
+            >
               <EditorialImage
                 src={neighborhoodPhotos?.hero?.imageUrl || HERO_PROMENADE_IMAGE}
                 alt={
@@ -474,10 +541,11 @@ export function ConciergeThread({
                   return (
                     <button
                       key={starter.id}
+                      data-starter-card
                       type="button"
                       disabled={isLoading || isRateLimited}
                       onClick={() => onSendMessage(starter.buildPrompt(brief))}
-                      className="group text-left bg-white dark:bg-[#14181E] border border-[#E4E7EC] dark:border-[#252B34] hover:border-[#14532D]/45 dark:hover:border-[#4ADE80]/45 disabled:opacity-60 disabled:cursor-not-allowed rounded-xl overflow-hidden transition-colors duration-150 flex flex-col cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#14532D] dark:focus-visible:outline-[#4ADE80]"
+                      className="group text-left bg-card border border-border hover:border-[#14532D]/45 dark:hover:border-[#4ADE80]/45 hover:-translate-y-0.5 hover:shadow-md disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:shadow-none rounded-xl overflow-hidden transition-all duration-200 flex flex-col cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >
                       {cardImage && (
                         <div className="aspect-[16/9] w-full overflow-hidden bg-[#EEF2F0] dark:bg-[#1B2028]">
@@ -520,17 +588,22 @@ export function ConciergeThread({
             </section>
           </div>
         ) : (
-          <div className="max-w-5xl mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
-            {messages.map((message) => {
+          <div
+            ref={threadRef}
+            className="max-w-5xl mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6"
+          >
+            {messages.map((message, messageIndex) => {
               const isUser = message.role === 'user';
+              const isLatest = messageIndex === messages.length - 1;
 
               return (
                 <article
                   key={message.id}
+                  data-message-latest={isLatest ? 'true' : undefined}
                   className={
                     isUser
                       ? 'flex flex-col items-end'
-                      : 'bg-white dark:bg-[#14181E] border border-[#E4E7EC] dark:border-[#252B34] rounded-xl p-4 sm:p-6'
+                      : 'bg-card border border-border rounded-2xl shadow-xs p-4 sm:p-6'
                   }
                 >
                   {isUser ? (
@@ -644,7 +717,10 @@ export function ConciergeThread({
                                         </ReactMarkdown>
                                       </div>
 
-                                      <div className="w-full sm:w-48 lg:w-56 shrink-0 bg-[#F8FAFC] dark:bg-[#1B2028] border border-[#E4E7EC] dark:border-[#272E38] rounded-xl overflow-hidden">
+                                      <div
+                                        data-venue-card
+                                        className="w-full sm:w-48 lg:w-56 shrink-0 bg-secondary/60 dark:bg-[#1B2028] border border-border rounded-xl overflow-hidden shadow-xs hover:shadow-sm transition-shadow duration-200"
+                                      >
                                         <a
                                           href={place.uri}
                                           target="_blank"
@@ -674,15 +750,13 @@ export function ConciergeThread({
                                               </span>
                                             )}
                                           </a>
-                                          <button
+                                          <Button
                                             type="button"
+                                            size="sm"
+                                            variant={isSaved ? 'default' : 'ghost'}
                                             onClick={() => onToggleSavePlace(place)}
                                             aria-pressed={isSaved}
-                                            className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
-                                              isSaved
-                                                ? 'bg-[#14532D] dark:bg-[#1E6F43] text-white'
-                                                : 'text-[#374151] dark:text-[#D4DCE7] hover:bg-[#E5E7EB]/60 dark:hover:bg-[#232933]'
-                                            }`}
+                                            className="min-h-[26px] px-2 py-1 rounded-md text-[11px]"
                                           >
                                             {isSaved ? (
                                               <>
@@ -695,7 +769,7 @@ export function ConciergeThread({
                                                 <span>Pin</span>
                                               </>
                                             )}
-                                          </button>
+                                          </Button>
                                         </div>
                                       </div>
                                     </div>
@@ -748,7 +822,7 @@ export function ConciergeThread({
       </div>
 
       {/* Composer Dock */}
-      <div className="shrink-0 bg-white dark:bg-[#14181E] border-t border-[#E4E7EC] dark:border-[#252B34] px-3 sm:px-6 lg:px-8 py-2.5 sm:py-3.5 transition-colors duration-200">
+      <div className="shrink-0 bg-card/95 backdrop-blur-sm border-t border-border px-3 sm:px-6 lg:px-8 py-2.5 sm:py-3.5 transition-colors duration-200">
         <div className="max-w-5xl mx-auto">
           {messages.length > 0 && !isLoading && !isRateLimited && (
             <div className="flex items-center gap-2 overflow-x-auto pb-2 editorial-scroll">
@@ -786,32 +860,34 @@ export function ConciergeThread({
               }
               className="flex-1 min-w-0 bg-transparent text-base sm:text-sm text-[#111827] dark:text-[#F3F5F8] placeholder:text-[#6B7280] dark:placeholder:text-[#7D8898] resize-none focus:outline-none py-1.5 max-h-[120px] sm:max-h-[140px] leading-relaxed disabled:opacity-70"
             />
-            <button
+            <Button
               type="submit"
+              size="icon"
               disabled={isLoading || isRateLimited || !draft.trim()}
               aria-label="Send message"
-              className="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-[#14532D] hover:bg-[#166534] dark:bg-[#1E6F43] dark:hover:bg-[#23824F] disabled:bg-[#E4E7EC] dark:disabled:bg-[#232933] disabled:text-[#9CA3AF] dark:disabled:text-[#647080] text-white transition-colors shrink-0 cursor-pointer disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#14532D] dark:focus-visible:outline-[#4ADE80]"
+              className="w-10 h-10 rounded-lg shrink-0"
             >
               <ArrowUp className="w-4 h-4" aria-hidden="true" />
-            </button>
+            </Button>
           </form>
 
           <div className="mt-2 text-[11px] text-[#6B7280] dark:text-[#8490A0] flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0 flex-1">
               {rateLimit && (
-                <span
+                <Badge
+                  variant={isRateLimited ? 'outline' : rateLimit.remaining <= 2 ? 'secondary' : 'accent'}
                   className={`font-mono tabular-nums whitespace-nowrap shrink-0 ${
                     isRateLimited
-                      ? 'text-[#B91C1C] dark:text-[#FCA5A5] font-medium'
+                      ? 'text-[#B91C1C] dark:text-[#FCA5A5] border-[#FECACA] dark:border-[#7F1D1D]'
                       : rateLimit.remaining <= 2
-                        ? 'text-[#B45309] dark:text-[#FCD34D] font-medium'
-                        : 'text-[#4B5563] dark:text-[#A8B2C1]'
+                        ? 'text-[#B45309] dark:text-[#FCD34D]'
+                        : ''
                   }`}
                 >
                   {isRateLimited
                     ? `0/${rateLimit.limit} left · resets in ${resetMinutes ?? 1}m`
                     : `${rateLimit.remaining}/${rateLimit.limit} left this hour`}
-                </span>
+                </Badge>
               )}
               <span className="hidden md:inline text-[#D1D5DB] dark:text-[#3A4352]" aria-hidden="true">
                 ·

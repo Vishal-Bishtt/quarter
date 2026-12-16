@@ -9,7 +9,10 @@ import {
   Route,
   Trash2,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { EASE_SMOOTH, gsap, useGSAP } from '../lib/gsap.ts';
+import { Badge } from './ui/badge.tsx';
+import { Button } from './ui/button.tsx';
 import type {
   ItineraryItem,
   PlanDay,
@@ -50,6 +53,29 @@ export function ItineraryPanel({
   const [dayFilter, setDayFilter] = useState<'All' | PlanDay>('All');
   const [copied, setCopied] = useState(false);
   const [newStopTitle, setNewStopTitle] = useState('');
+  const listRef = useRef<HTMLOListElement | null>(null);
+  const prevCountRef = useRef(items.length);
+
+  useGSAP(
+    () => {
+      if (items.length > prevCountRef.current && listRef.current?.lastElementChild) {
+        const mm = gsap.matchMedia();
+        mm.add(
+          { reduceMotion: '(prefers-reduced-motion: reduce)' },
+          (context) => {
+            if (context.conditions?.reduceMotion) return;
+            gsap.fromTo(
+              listRef.current!.lastElementChild,
+              { y: 10, autoAlpha: 0 },
+              { y: 0, autoAlpha: 1, duration: 0.32, ease: EASE_SMOOTH }
+            );
+          }
+        );
+      }
+      prevCountRef.current = items.length;
+    },
+    { scope: listRef, dependencies: [items.length] }
+  );
 
   const visibleItems =
     dayFilter === 'All' ? items : items.filter((item) => item.day === dayFilter);
@@ -106,12 +132,12 @@ export function ItineraryPanel({
       <div className="shrink-0 px-4 sm:px-6 lg:px-5 py-3.5 sm:py-4 border-b border-[#E4E7EC] dark:border-[#252B34]">
         <div className="max-w-2xl mx-auto w-full lg:max-w-none">
           <div className="flex items-baseline justify-between gap-2">
-            <h2 className="font-display text-lg font-medium text-[#111827] dark:text-[#F3F5F8]">
+            <h2 className="font-display text-lg font-medium text-foreground">
               Weekend Plan
             </h2>
-            <span className="text-xs font-mono tabular-nums text-[#6B7280] dark:text-[#8490A0]">
+            <Badge variant="secondary" className="font-mono tabular-nums">
               {items.length} {items.length === 1 ? 'stop' : 'stops'}
-            </span>
+            </Badge>
           </div>
 
           {/* Day Segmented Filter */}
@@ -178,21 +204,22 @@ export function ItineraryPanel({
                   Ask the concierge for restaurants, parks, or neighborhood walks, then pin your favorites above to build your Saturday and Sunday schedule.
                 </p>
               </div>
-              <button
+              <Button
                 type="button"
+                variant="subtle"
                 disabled={isLoading}
                 onClick={onSuggestWeekend}
-                className="inline-flex items-center justify-center px-3.5 py-2.5 lg:py-2 min-h-[40px] lg:min-h-[38px] text-xs font-medium text-[#14532D] dark:text-[#6EE7B7] bg-[#F0FDF4] dark:bg-[#14532D]/30 hover:bg-[#DCFCE7] dark:hover:bg-[#14532D]/45 border border-[#14532D]/30 dark:border-[#4ADE80]/35 rounded-md transition-colors whitespace-nowrap cursor-pointer disabled:opacity-50"
+                className="min-h-[40px] lg:min-h-[38px]"
               >
                 Suggest a full weekend
-              </button>
+              </Button>
             </div>
           ) : visibleItems.length === 0 ? (
             <div className="py-8 text-xs text-[#6B7280] dark:text-[#8490A0]">
               No stops assigned to {dayFilter} yet. Switch a saved stop’s day below or ask Quarter for {dayFilter} ideas.
             </div>
           ) : (
-            <ol className="divide-y divide-[#ECEEF2] dark:divide-[#232933]">
+            <ol ref={listRef} className="divide-y divide-border">
               {visibleItems.map((item, idx) => (
                 <li key={item.id} className="py-4 first:pt-1 space-y-2.5">
                   <div className="flex items-start justify-between gap-2">
