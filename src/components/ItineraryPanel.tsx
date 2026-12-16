@@ -59,17 +59,17 @@ export function ItineraryPanel({
   useGSAP(
     () => {
       if (items.length > prevCountRef.current && listRef.current?.lastElementChild) {
-        const mm = gsap.matchMedia();
-        mm.add(
-          { reduceMotion: '(prefers-reduced-motion: reduce)' },
-          (context) => {
-            if (context.conditions?.reduceMotion) return;
-            gsap.fromTo(
-              listRef.current!.lastElementChild,
-              { y: 10, autoAlpha: 0 },
-              { y: 0, autoAlpha: 1, duration: 0.32, ease: EASE_SMOOTH }
-            );
-          }
+        if (
+          typeof window !== 'undefined' &&
+          window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+        ) {
+          prevCountRef.current = items.length;
+          return;
+        }
+        gsap.fromTo(
+          listRef.current.lastElementChild,
+          { y: 10, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.32, ease: EASE_SMOOTH }
         );
       }
       prevCountRef.current = items.length;

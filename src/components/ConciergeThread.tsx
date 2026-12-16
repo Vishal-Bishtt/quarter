@@ -218,23 +218,22 @@ export function ConciergeThread({
   useGSAP(
     () => {
       if (messages.length !== 0) return;
-      const mm = gsap.matchMedia();
-      mm.add(
-        { reduceMotion: '(prefers-reduced-motion: reduce)' },
-        (context) => {
-          if (context.conditions?.reduceMotion) return;
-          const tl = gsap.timeline({ defaults: { ease: EASE_SMOOTH } });
-          tl.fromTo(
-            '[data-hero-frame]',
-            { y: 18, autoAlpha: 0, scale: 0.988 },
-            { y: 0, autoAlpha: 1, scale: 1, duration: 0.55 }
-          ).fromTo(
-            '[data-starter-card]',
-            { y: 16, autoAlpha: 0 },
-            { y: 0, autoAlpha: 1, duration: 0.42, stagger: 0.075 },
-            '-=0.3'
-          );
-        }
+      if (
+        typeof window !== 'undefined' &&
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      ) {
+        return;
+      }
+      const tl = gsap.timeline({ defaults: { ease: EASE_SMOOTH } });
+      tl.fromTo(
+        '[data-hero-frame]',
+        { y: 18, opacity: 0, scale: 0.988 },
+        { y: 0, opacity: 1, scale: 1, duration: 0.55 }
+      ).fromTo(
+        '[data-starter-card]',
+        { y: 16, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.42, stagger: 0.075 },
+        '-=0.3'
       );
     },
     { scope: welcomeRef, dependencies: [messages.length] }
@@ -243,28 +242,27 @@ export function ConciergeThread({
   useGSAP(
     () => {
       if (messages.length === 0) return;
-      const mm = gsap.matchMedia();
-      mm.add(
-        { reduceMotion: '(prefers-reduced-motion: reduce)' },
-        (context) => {
-          if (context.conditions?.reduceMotion) return;
-          gsap.fromTo(
-            '[data-message-latest="true"]',
-            { y: 14, autoAlpha: 0 },
-            { y: 0, autoAlpha: 1, duration: 0.38, ease: EASE_SMOOTH }
-          );
-          gsap.fromTo(
-            '[data-message-latest="true"] [data-venue-card]',
-            { x: 10, autoAlpha: 0 },
-            {
-              x: 0,
-              autoAlpha: 1,
-              duration: 0.36,
-              stagger: 0.065,
-              ease: EASE_SMOOTH,
-              delay: 0.08,
-            }
-          );
+      if (
+        typeof window !== 'undefined' &&
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      ) {
+        return;
+      }
+      gsap.fromTo(
+        '[data-message-latest="true"]',
+        { y: 14, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.38, ease: EASE_SMOOTH }
+      );
+      gsap.fromTo(
+        '[data-message-latest="true"] [data-venue-card]',
+        { x: 10, opacity: 0 },
+        {
+          x: 0,
+          opacity: 1,
+          duration: 0.36,
+          stagger: 0.065,
+          ease: EASE_SMOOTH,
+          delay: 0.08,
         }
       );
     },

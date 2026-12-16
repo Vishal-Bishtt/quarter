@@ -14,68 +14,61 @@ export function WelcomeSplash({ onComplete }: WelcomeSplashProps) {
 
   const { contextSafe } = useGSAP(
     () => {
-      const mm = gsap.matchMedia();
+      const reduceMotion =
+        typeof window !== 'undefined' &&
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-      mm.add(
-        {
-          reduceMotion: '(prefers-reduced-motion: reduce)',
-        },
-        (context) => {
-          const reduceMotion = Boolean(context.conditions?.reduceMotion);
+      if (reduceMotion) {
+        gsap.set(
+          '[data-splash-rule], [data-splash-kicker], [data-splash-title], [data-splash-subtitle], [data-splash-progress], [data-splash-skip]',
+          { opacity: 1, clearProps: 'transform' }
+        );
+        gsap.set('[data-splash-bar]', { scaleX: 1 });
+        return;
+      }
 
-          if (reduceMotion) {
-            gsap.set(
-              '[data-splash-rule], [data-splash-kicker], [data-splash-title], [data-splash-subtitle], [data-splash-progress], [data-splash-skip]',
-              { autoAlpha: 1, clearProps: 'transform' }
-            );
-            gsap.set('[data-splash-bar]', { scaleX: 1 });
-            return;
-          }
-
-          const tl = gsap.timeline({ defaults: { ease: EASE_SMOOTH } });
-          tl.fromTo(
-            '[data-splash-rule]',
-            { scaleX: 0, autoAlpha: 0 },
-            { scaleX: 1, autoAlpha: 1, duration: 0.5 }
-          )
-            .fromTo(
-              '[data-splash-kicker]',
-              { y: 10, autoAlpha: 0 },
-              { y: 0, autoAlpha: 1, duration: 0.45 },
-              '-=0.3'
-            )
-            .fromTo(
-              '[data-splash-title]',
-              { yPercent: 100, autoAlpha: 0 },
-              { yPercent: 0, autoAlpha: 1, duration: 0.65 },
-              '-=0.28'
-            )
-            .fromTo(
-              '[data-splash-subtitle]',
-              { y: 12, autoAlpha: 0 },
-              { y: 0, autoAlpha: 1, duration: 0.5 },
-              '-=0.35'
-            )
-            .fromTo(
-              '[data-splash-progress]',
-              { autoAlpha: 0 },
-              { autoAlpha: 1, duration: 0.3 },
-              '-=0.3'
-            )
-            .fromTo(
-              '[data-splash-bar]',
-              { scaleX: 0 },
-              { scaleX: 1, duration: (AUTO_DISMISS_MS - 450) / 1000, ease: 'power2.out' },
-              '<'
-            )
-            .fromTo(
-              '[data-splash-skip]',
-              { y: 6, autoAlpha: 0 },
-              { y: 0, autoAlpha: 1, duration: 0.35 },
-              '-=1.1'
-            );
-        }
-      );
+      const tl = gsap.timeline({ defaults: { ease: EASE_SMOOTH } });
+      tl.fromTo(
+        '[data-splash-rule]',
+        { scaleX: 0, opacity: 0 },
+        { scaleX: 1, opacity: 1, duration: 0.5 }
+      )
+        .fromTo(
+          '[data-splash-kicker]',
+          { y: 10, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.45 },
+          '-=0.3'
+        )
+        .fromTo(
+          '[data-splash-title]',
+          { yPercent: 100, opacity: 0 },
+          { yPercent: 0, opacity: 1, duration: 0.65 },
+          '-=0.28'
+        )
+        .fromTo(
+          '[data-splash-subtitle]',
+          { y: 12, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.5 },
+          '-=0.35'
+        )
+        .fromTo(
+          '[data-splash-progress]',
+          { opacity: 0 },
+          { opacity: 1, duration: 0.3 },
+          '-=0.3'
+        )
+        .fromTo(
+          '[data-splash-bar]',
+          { scaleX: 0 },
+          { scaleX: 1, duration: (AUTO_DISMISS_MS - 450) / 1000, ease: 'power2.out' },
+          '<'
+        )
+        .fromTo(
+          '[data-splash-skip]',
+          { y: 6, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.35 },
+          '-=1.1'
+        );
     },
     { scope: splashRef }
   );
@@ -145,13 +138,13 @@ export function WelcomeSplash({ onComplete }: WelcomeSplashProps) {
         <div
           data-splash-rule
           aria-hidden="true"
-          className="invisible opacity-0 w-10 h-[1.5px] bg-[#14532D] dark:bg-[#6EE7B7] mb-6 origin-center"
+          className="opacity-0 w-10 h-[1.5px] bg-[#14532D] dark:bg-[#6EE7B7] mb-6 origin-center"
         />
 
         {/* Quiet unboxed kicker */}
         <p
           data-splash-kicker
-          className="invisible opacity-0 text-xs sm:text-sm font-medium tracking-[0.06em] text-muted-foreground mb-3"
+          className="opacity-0 text-xs sm:text-sm font-medium tracking-[0.06em] text-muted-foreground mb-3"
         >
           Local Weekend Concierge
         </p>
@@ -160,7 +153,7 @@ export function WelcomeSplash({ onComplete }: WelcomeSplashProps) {
         <div className="overflow-hidden pb-1">
           <h1
             data-splash-title
-            className="invisible opacity-0 font-display text-[clamp(2.25rem,6.5vw,4.25rem)] font-normal tracking-tight leading-[1.08] text-foreground"
+            className="opacity-0 font-display text-[clamp(2.25rem,6.5vw,4.25rem)] font-normal tracking-tight leading-[1.08] text-foreground"
           >
             Welcome to Quarter
           </h1>
@@ -169,7 +162,7 @@ export function WelcomeSplash({ onComplete }: WelcomeSplashProps) {
         {/* Concise editorial subtitle */}
         <p
           data-splash-subtitle
-          className="invisible opacity-0 mt-4 text-sm sm:text-base text-[#4B5563] dark:text-[#A8B2C1] max-w-md leading-relaxed"
+          className="opacity-0 mt-4 text-sm sm:text-base text-[#4B5563] dark:text-[#A8B2C1] max-w-md leading-relaxed"
         >
           Neighborhood restaurants, parks, and weekend routes curated around your pace.
         </p>
@@ -177,7 +170,7 @@ export function WelcomeSplash({ onComplete }: WelcomeSplashProps) {
         {/* Smooth hairline progress indicator */}
         <div
           data-splash-progress
-          className="invisible opacity-0 mt-9 w-28 sm:w-36 h-[1.5px] bg-border overflow-hidden rounded-full"
+          className="opacity-0 mt-9 w-28 sm:w-36 h-[1.5px] bg-border overflow-hidden rounded-full"
           aria-hidden="true"
         >
           <div
@@ -194,7 +187,7 @@ export function WelcomeSplash({ onComplete }: WelcomeSplashProps) {
             e.stopPropagation();
             dismiss();
           }}
-          className="invisible opacity-0 mt-6 inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring rounded-md"
+          className="opacity-0 mt-6 inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring rounded-md"
         >
           <span>Continue</span>
           <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
