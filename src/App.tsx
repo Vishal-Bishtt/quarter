@@ -13,10 +13,21 @@ const AuthPage = lazy(() =>
 const WelcomeSplash = lazy(() =>
   import('./components/WelcomeSplash.tsx').then((m) => ({ default: m.WelcomeSplash }))
 );
+const SharedPlanView = lazy(() =>
+  import('./components/SharedPlanView.tsx').then((m) => ({ default: m.SharedPlanView }))
+);
+
+function getShareIdFromPath(): string | null {
+  if (typeof window === 'undefined') return null;
+  const match = window.location.pathname.match(/^\/plan\/([a-zA-Z0-9_-]{8,32})\/?$/);
+  return match ? match[1] : null;
+}
+
 import { DEFAULT_BRIEF, formatBriefSummary, getGroupSummary } from './data/presets.ts';
 import { getUserDisplayName, supabase } from './lib/supabase.ts';
 import {
   MAX_STORED_CHATS,
+  createSharedPlan,
   deleteChatSession,
   deriveChatTitle,
   ensureUserProfile,
@@ -25,12 +36,14 @@ import {
   upsertChatSession,
 } from './lib/supabaseStore.ts';
 import type {
+  BudgetTier,
   ChatMessage,
   ChatSessionRecord,
   ConciergeChatResponse,
   ConciergeConfigResponse,
   ConciergeProvider,
   GroqModelOption,
+  GroupSizeOption,
   GroundedPlace,
   ItineraryItem,
   PlanDay,
@@ -38,6 +51,7 @@ import type {
   RateLimitInfo,
   ThemeMode,
   WeekendBrief,
+  WeekendWeatherResponse,
 } from './types/concierge.ts';
 
 const STORAGE_KEYS = {
@@ -102,6 +116,7 @@ export default function App() {
   const [activePanel, setActivePanel] = useState<ActivePanel>('concierge');
   const [isLoading, setIsLoading] = useState(false);
   const [activeProvider, setActiveProvider] = useState<ConciergeProvider | null>(null);
+  const [weather, setWeather] = useState<WeekendWeatherResponse | null>(null);
   const [availableModels, setAvailableModels] = useState<GroqModelOption[]>(FALLBACK_MODELS);
   const [selectedModel, setSelectedModel] = useState<string>(() =>
     loadStored<string>(STORAGE_KEYS.model, 'openai/gpt-oss-120b')
@@ -212,6 +227,39 @@ export default function App() {
     };
   }, []);
 
+  // Fetch weekend weather forecast when neighborhood or coordinates change
+  useEffect(() => {
+    const area = brief.neighborhood.trim();
+    if (!area && !brief.coordinates) {
+      setWeather(null);
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      const params = new URLSearchParams();
+      if (area) params.set('neighborhood', area);
+      if (brief.coordinates) {
+        params.set('lat', String(brief.coordinates.latitude));
+        params.set('lng', String(brief.coordinates.longitude));
+      }
+
+      fetch(`/api/weather?${params.toString()}`, { signal: controller.signal })
+        .then((res) => (res.ok ? (res.json() as Promise<WeekendWeatherResponse | null>) : null))
+        .then((data) => {
+          setWeather(data);
+        })
+        .catch(() => {
+          // Non-fatal weather lookup failure
+        });
+    }, 400);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [brief.neighborhood, brief.coordinates?.latitude, brief.coordinates?.longitude]);
+
   // Hydrate Supabase profile, last 5 chats, and hourly rate-limit once verified user signs in
   useEffect(() => {
     if (!currentUser || !emailVerified) return;
@@ -232,14 +280,45 @@ export default function App() {
 
         const accessToken = sessionResult.data.session?.access_token;
 
-        setBrief(profile.brief);
-        setItinerary(profile.itinerary);
+        let nextBrief = profile.brief;
+        let nextItinerary = profile.itinerary;
+
+        try {
+          const clonedRaw = window.sessionStorage.getItem('quarter_cloned_plan_v1');
+          if (clonedRaw) {
+            window.sessionStorage.removeItem('quarter_cloned_plan_v1');
+            const cloned = JSON.parse(clonedRaw) as {
+              neighborhood?: string;
+              budget?: BudgetTier;
+              groupSize?: GroupSizeOption;
+              items?: ItineraryItem[];
+            };
+            if (Array.isArray(cloned.items) && cloned.items.length > 0) {
+              nextItinerary = cloned.items.slice(0, 40);
+              if (cloned.neighborhood) {
+                nextBrief = {
+                  ...nextBrief,
+                  neighborhood: cloned.neighborhood,
+                  budget: cloned.budget ?? nextBrief.budget,
+                  groupSize: cloned.groupSize ?? nextBrief.groupSize,
+                  locationSource: 'manual',
+                };
+              }
+              toast.success('Cloned weekend plan into your workspace!');
+            }
+          }
+        } catch {
+          // Ignore malformed cloned payload
+        }
+
+        setBrief(nextBrief);
+        setItinerary(nextItinerary);
         setChatHistory(recentChats);
         setActiveChatId(null);
         setMessages([]);
         lastSavedWorkspaceRef.current = JSON.stringify({
-          brief: profile.brief,
-          itinerary: profile.itinerary,
+          brief: nextBrief,
+          itinerary: nextItinerary,
         });
         hydratedUidRef.current = currentUser.id;
 
@@ -414,6 +493,7 @@ export default function App() {
           history: historyForApi,
           brief,
           model: selectedModel,
+          weatherSummary: weather?.summary,
           savedPlaces: itinerary.map((item) => ({
             title: item.title,
             day: item.day,
@@ -611,6 +691,7 @@ export default function App() {
         slot: defaultSlot,
         note: '',
         snippet: place.reviewSnippets[0]?.text,
+        coordinates: place.coordinates,
         addedAt: new Date().toISOString(),
       };
 
@@ -718,6 +799,43 @@ export default function App() {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   };
 
+  const handleSharePlan = async () => {
+    if (!currentUser || itinerary.length === 0) return;
+    try {
+      const shareId = await createSharedPlan({
+        uid: currentUser.id,
+        authorName: getUserDisplayName(currentUser),
+        neighborhood: brief.neighborhood,
+        budget: brief.budget,
+        groupSize: brief.groupSize,
+        items: itinerary,
+      });
+      const shareUrl = `${window.location.origin}/plan/${shareId}`;
+      await navigator.clipboard.writeText(shareUrl);
+      toast.success('Shareable weekend plan link copied!');
+    } catch {
+      toast.error('Could not create shareable plan link.');
+    }
+  };
+
+  const sharedPlanId = getShareIdFromPath();
+  if (sharedPlanId) {
+    return (
+      <>
+        <Toaster position="bottom-right" richColors theme={theme} />
+        <Suspense
+          fallback={
+            <div className="min-h-dvh flex items-center justify-center bg-background text-muted-foreground text-sm">
+              Loading shared plan…
+            </div>
+          }
+        >
+          <SharedPlanView shareId={sharedPlanId} />
+        </Suspense>
+      </>
+    );
+  }
+
   const isAuthenticated = Boolean(currentUser && emailVerified);
   const userLabel = getUserDisplayName(currentUser);
   const userEmail = currentUser?.email ?? '';
@@ -787,6 +905,7 @@ export default function App() {
                 <BriefSidebar
                   brief={brief}
                   onChange={setBrief}
+                  weather={weather}
                   theme={theme}
                   onThemeChange={setTheme}
                   chats={chatHistory}
@@ -843,6 +962,7 @@ export default function App() {
                 <ItineraryPanel
                   items={itinerary}
                   brief={brief}
+                  theme={theme}
                   isLoading={isLoading}
                   onAddManualStop={handleAddManualStop}
                   onUpdateItem={handleUpdateItineraryItem}
@@ -851,6 +971,7 @@ export default function App() {
                   onClearPlan={() => setItinerary([])}
                   onSuggestWeekend={handleSuggestWeekend}
                   onOptimizePlan={handleOptimizePlan}
+                  onSharePlan={handleSharePlan}
                   highlighted={activePanel === 'plan'}
                 />
               </div>

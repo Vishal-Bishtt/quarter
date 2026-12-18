@@ -5,25 +5,37 @@ import {
   Calendar,
   Check,
   Copy,
+  List,
+  Loader2,
+  Map as MapIcon,
+  Navigation,
   Plus,
   Route,
+  Share2,
   Trash2,
 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { Suspense, lazy, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { EASE_SMOOTH, gsap, useGSAP } from '../lib/gsap.ts';
-import { Badge } from './ui/badge.tsx';
-import { Button } from './ui/button.tsx';
 import type {
   ItineraryItem,
   PlanDay,
   PlanSlot,
+  ThemeMode,
   WeekendBrief,
 } from '../types/concierge.ts';
+import { buildGoogleMapsRouteUrl } from './SharedPlanView.tsx';
+import { Badge } from './ui/badge.tsx';
+import { Button } from './ui/button.tsx';
+
+const ItineraryMap = lazy(() =>
+  import('./ItineraryMap.tsx').then((m) => ({ default: m.ItineraryMap }))
+);
 
 interface ItineraryPanelProps {
   items: ItineraryItem[];
   brief: WeekendBrief;
+  theme: ThemeMode;
   isLoading: boolean;
   onAddManualStop: (title: string, day: PlanDay, slot: PlanSlot) => void;
   onUpdateItem: (id: string, patch: Partial<Pick<ItineraryItem, 'day' | 'slot' | 'note'>>) => void;
@@ -32,6 +44,7 @@ interface ItineraryPanelProps {
   onClearPlan: () => void;
   onSuggestWeekend: () => void;
   onOptimizePlan: () => void;
+  onSharePlan: () => Promise<void>;
   highlighted?: boolean;
 }
 
@@ -41,6 +54,7 @@ const SLOTS: PlanSlot[] = ['Morning', 'Afternoon', 'Evening'];
 export function ItineraryPanel({
   items,
   brief,
+  theme,
   isLoading,
   onAddManualStop,
   onUpdateItem,
@@ -49,9 +63,12 @@ export function ItineraryPanel({
   onClearPlan,
   onSuggestWeekend,
   onOptimizePlan,
+  onSharePlan,
   highlighted,
 }: ItineraryPanelProps) {
   const [dayFilter, setDayFilter] = useState<'All' | PlanDay>('All');
+  const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
+  const [sharing, setSharing] = useState(false);
   const [copied, setCopied] = useState(false);
   const [newStopTitle, setNewStopTitle] = useState('');
   const listRef = useRef<HTMLOListElement | null>(null);
@@ -138,9 +155,45 @@ export function ItineraryPanel({
             <h2 className="font-display text-lg font-medium text-foreground">
               Weekend Plan
             </h2>
-            <Badge variant="secondary" className="font-mono tabular-nums">
-              {items.length} {items.length === 1 ? 'stop' : 'stops'}
-            </Badge>
+            <div className="flex items-center gap-1.5">
+              {items.length > 0 && (
+                <div
+                  role="group"
+                  aria-label="Itinerary view mode"
+                  className="inline-flex items-center p-0.5 rounded-md bg-secondary border border-border"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('list')}
+                    aria-pressed={viewMode === 'list'}
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium transition-colors cursor-pointer ${
+                      viewMode === 'list'
+                        ? 'bg-card text-foreground shadow-xs'
+                        : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    <List className="w-3 h-3" aria-hidden="true" />
+                    <span>List</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('map')}
+                    aria-pressed={viewMode === 'map'}
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium transition-colors cursor-pointer ${
+                      viewMode === 'map'
+                        ? 'bg-card text-foreground shadow-xs'
+                        : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    <MapIcon className="w-3 h-3" aria-hidden="true" />
+                    <span>Map</span>
+                  </button>
+                </div>
+              )}
+              <Badge variant="secondary" className="font-mono tabular-nums">
+                {items.length} {items.length === 1 ? 'stop' : 'stops'}
+              </Badge>
+            </div>
           </div>
 
           {/* Day Segmented Filter */}
@@ -221,6 +274,22 @@ export function ItineraryPanel({
             <div className="py-8 text-xs text-[#6B7280] dark:text-[#8490A0]">
               No stops assigned to {dayFilter} yet. Switch a saved stop’s day below or ask Quarter for {dayFilter} ideas.
             </div>
+          ) : viewMode === 'map' ? (
+            <Suspense
+              fallback={
+                <div className="h-[340px] flex items-center justify-center rounded-xl border border-border bg-secondary text-xs text-muted-foreground">
+                  <Loader2 className="w-4 h-4 animate-spin mr-2" aria-hidden="true" />
+                  Loading map…
+                </div>
+              }
+            >
+              <ItineraryMap
+                items={visibleItems}
+                neighborhood={brief.neighborhood}
+                centerCoordinates={brief.coordinates}
+                theme={theme}
+              />
+            </Suspense>
           ) : (
             <ol ref={listRef} className="divide-y divide-border">
               {visibleItems.map((item, idx) => (
@@ -330,15 +399,34 @@ export function ItineraryPanel({
         <div className="shrink-0 px-4 sm:px-6 lg:px-5 py-3.5 border-t border-[#E4E7EC] dark:border-[#252B34] bg-[#FAFAFB] dark:bg-[#11151B]">
           <div className="max-w-2xl mx-auto w-full lg:max-w-none space-y-2">
             {items.length >= 2 && (
-              <button
-                type="button"
-                disabled={isLoading}
-                onClick={onOptimizePlan}
-                className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 lg:py-2 min-h-[42px] lg:min-h-[38px] text-xs font-medium text-white bg-[#14532D] hover:bg-[#166534] dark:bg-[#1E6F43] dark:hover:bg-[#23824F] disabled:bg-[#E4E7EC] dark:disabled:bg-[#232933] disabled:text-[#6B7280] dark:disabled:text-[#647080] rounded-md transition-colors whitespace-nowrap cursor-pointer"
-              >
-                <Route className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Optimize route & timing</span>
-              </button>
+              <div className="grid grid-cols-1 gap-1.5">
+                <button
+                  type="button"
+                  disabled={isLoading}
+                  onClick={onOptimizePlan}
+                  className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 lg:py-2 min-h-[42px] lg:min-h-[38px] text-xs font-medium text-white bg-[#14532D] hover:bg-[#166534] dark:bg-[#1E6F43] dark:hover:bg-[#23824F] disabled:bg-[#E4E7EC] dark:disabled:bg-[#232933] disabled:text-[#6B7280] dark:disabled:text-[#647080] rounded-md transition-colors whitespace-nowrap cursor-pointer"
+                >
+                  <Route className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Optimize route & timing</span>
+                </button>
+
+                {(() => {
+                  const routeUrl = buildGoogleMapsRouteUrl(visibleItems, brief.neighborhood);
+                  if (!routeUrl) return null;
+                  return (
+                    <a
+                      href={routeUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[36px] text-xs font-medium text-[#14532D] dark:text-[#6EE7B7] bg-[#F0FDF4] dark:bg-[#14532D]/25 hover:bg-[#DCFCE7] dark:hover:bg-[#14532D]/40 border border-[#14532D]/25 dark:border-[#4ADE80]/30 rounded-md transition-colors whitespace-nowrap"
+                    >
+                      <Navigation className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Open route in Google Maps</span>
+                      <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
+                    </a>
+                  );
+                })()}
+              </div>
             )}
 
             <div className="flex items-center justify-between gap-2">
@@ -355,15 +443,32 @@ export function ItineraryPanel({
                 ) : (
                   <>
                     <Copy className="w-3.5 h-3.5 text-[#6B7280] dark:text-[#8490A0]" aria-hidden="true" />
-                    <span>Copy itinerary</span>
+                    <span>Copy</span>
                   </>
                 )}
               </button>
 
               <button
                 type="button"
+                disabled={sharing}
+                onClick={() => {
+                  setSharing(true);
+                  void onSharePlan().finally(() => setSharing(false));
+                }}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[40px] lg:min-h-[36px] text-xs font-medium text-[#111827] dark:text-[#E5E9F0] bg-white dark:bg-[#1B2028] hover:bg-[#F3F4F6] dark:hover:bg-[#242B35] border border-[#D1D5DB] dark:border-[#2C333E] rounded-md transition-colors whitespace-nowrap cursor-pointer disabled:opacity-60"
+              >
+                {sharing ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Share2 className="w-3.5 h-3.5 text-[#6B7280] dark:text-[#8490A0]" aria-hidden="true" />
+                )}
+                <span>Share</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={onClearPlan}
-                className="px-3 py-2 min-h-[40px] lg:min-h-[36px] text-xs font-medium text-[#6B7280] dark:text-[#8490A0] hover:text-[#B91C1C] dark:hover:text-[#F87171] transition-colors whitespace-nowrap cursor-pointer"
+                className="px-2.5 py-2 min-h-[40px] lg:min-h-[36px] text-xs font-medium text-[#6B7280] dark:text-[#8490A0] hover:text-[#B91C1C] dark:hover:text-[#F87171] transition-colors whitespace-nowrap cursor-pointer"
               >
                 Clear
               </button>

@@ -1,4 +1,7 @@
 import {
+  Cloud,
+  CloudLightning,
+  CloudRain,
   LocateFixed,
   Loader2,
   LogOut,
@@ -24,11 +27,14 @@ import type {
   GroupNoteOption,
   ThemeMode,
   WeekendBrief,
+  WeekendWeatherDay,
+  WeekendWeatherResponse,
 } from '../types/concierge.ts';
 
 interface BriefSidebarProps {
   brief: WeekendBrief;
   onChange: (next: WeekendBrief) => void;
+  weather: WeekendWeatherResponse | null;
   theme: ThemeMode;
   onThemeChange: (next: ThemeMode) => void;
   chats: ChatSessionRecord[];
@@ -42,9 +48,23 @@ interface BriefSidebarProps {
   highlighted?: boolean;
 }
 
+function WeatherIcon({ icon }: { icon: WeekendWeatherDay['icon'] }) {
+  switch (icon) {
+    case 'sun':
+      return <Sun className="w-3.5 h-3.5 text-amber-500 shrink-0" aria-hidden="true" />;
+    case 'rain':
+      return <CloudRain className="w-3.5 h-3.5 text-sky-500 shrink-0" aria-hidden="true" />;
+    case 'storm':
+      return <CloudLightning className="w-3.5 h-3.5 text-indigo-500 shrink-0" aria-hidden="true" />;
+    default:
+      return <Cloud className="w-3.5 h-3.5 text-[#6B7280] dark:text-[#8490A0] shrink-0" aria-hidden="true" />;
+  }
+}
+
 export function BriefSidebar({
   brief,
   onChange,
+  weather,
   theme,
   onThemeChange,
   chats,
@@ -331,6 +351,37 @@ export function BriefSidebar({
                 );
               })}
             </div>
+
+            {weather && weather.days.length > 0 && (
+              <div className="mt-3 p-2.5 rounded-lg bg-[#F8FAFC] dark:bg-[#1B2028] border border-[#E4E7EC] dark:border-[#272E38] space-y-2">
+                <div className="flex items-center justify-between text-[11px] font-medium text-[#6B7280] dark:text-[#8490A0]">
+                  <span>Weekend forecast</span>
+                  <span>Adapted in chat</span>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  {weather.days.map((day) => (
+                    <div
+                      key={day.label}
+                      className="rounded-md bg-white dark:bg-[#14181E] border border-[#ECEEF2] dark:border-[#232933] px-2.5 py-2 space-y-1"
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-[11px] font-semibold text-[#111827] dark:text-[#F3F5F8]">
+                          {day.label.slice(0, 3)}
+                        </span>
+                        <WeatherIcon icon={day.icon} />
+                      </div>
+                      <div className="text-xs font-mono tabular-nums text-[#111827] dark:text-[#E5E9F0]">
+                        {day.tempMaxC}° <span className="text-[#6B7280] dark:text-[#8490A0]">/ {day.tempMinC}°</span>
+                      </div>
+                      <div className="text-[10px] text-[#6B7280] dark:text-[#8490A0] truncate">
+                        {day.condition}
+                        {day.rainChance >= 30 ? ` · ${day.rainChance}%` : ''}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </section>
 
           <hr className="border-[#E4E7EC] dark:border-[#252B34]" />

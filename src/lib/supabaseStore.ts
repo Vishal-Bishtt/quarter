@@ -3,7 +3,9 @@ import type {
   BudgetTier,
   ChatMessage,
   ChatSessionRecord,
+  GroupSizeOption,
   ItineraryItem,
+  SharedPlanRecord,
   WeekendBrief,
 } from '../types/concierge.ts';
 import { getUserDisplayName, supabase } from './supabase.ts';
@@ -62,6 +64,16 @@ function sanitizeItinerary(items: ItineraryItem[]): Record<string, unknown>[] {
     };
     if (item.placeId) clean.placeId = String(item.placeId).slice(0, 160);
     if (item.snippet) clean.snippet = String(item.snippet).slice(0, 320);
+    if (
+      item.coordinates &&
+      Number.isFinite(item.coordinates.latitude) &&
+      Number.isFinite(item.coordinates.longitude)
+    ) {
+      clean.coordinates = {
+        latitude: Number(item.coordinates.latitude),
+        longitude: Number(item.coordinates.longitude),
+      };
+    }
     return clean;
   });
 }
@@ -330,4 +342,72 @@ export async function deleteChatSession(uid: string, chatId: string): Promise<vo
   if (error) {
     throw new Error(error.message);
   }
+}
+
+function generateShareId(length = 12): string {
+  const alphabet = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  const bytes = new Uint8Array(length);
+  crypto.getRandomValues(bytes);
+  let out = '';
+  for (let i = 0; i < length; i++) {
+    out += alphabet[bytes[i] % alphabet.length];
+  }
+  return out;
+}
+
+export async function createSharedPlan(params: {
+  uid: string;
+  authorName: string;
+  neighborhood: string;
+  budget: BudgetTier;
+  groupSize: GroupSizeOption;
+  items: ItineraryItem[];
+}): Promise<string> {
+  const id = generateShareId(12);
+  const cleanArea = params.neighborhood.trim() || 'Local Weekend';
+  const title = `${cleanArea} Weekend Plan`.slice(0, 160);
+
+  const { error } = await supabase.from('shared_plans').insert({
+    id,
+    owner_id: params.uid,
+    author_name: params.authorName.slice(0, MAX_DISPLAY_NAME_LEN) || 'Quarter Member',
+    title,
+    neighborhood: cleanArea.slice(0, 140),
+    budget: LEGACY_BUDGET_MAP[params.budget] ?? '₹₹',
+    group_size: params.groupSize,
+    items: sanitizeItinerary(params.items),
+  });
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return id;
+}
+
+export async function loadSharedPlan(shareId: string): Promise<SharedPlanRecord | null> {
+  if (!/^[a-zA-Z0-9_-]{8,32}$/.test(shareId)) {
+    return null;
+  }
+
+  const { data, error } = await supabase
+    .from('shared_plans')
+    .select('id, author_name, title, neighborhood, budget, group_size, items, created_at')
+    .eq('id', shareId)
+    .maybeSingle();
+
+  if (error || !data) {
+    return null;
+  }
+
+  return {
+    id: String(data.id),
+    authorName: String(data.author_name ?? 'Quarter Member'),
+    title: String(data.title ?? 'Weekend Plan'),
+    neighborhood: String(data.neighborhood ?? ''),
+    budget: LEGACY_BUDGET_MAP[String(data.budget ?? '')] ?? '₹₹',
+    groupSize: (data.group_size as GroupSizeOption) ?? 'couple',
+    items: Array.isArray(data.items) ? (data.items as ItineraryItem[]) : [],
+    createdAt: String(data.created_at ?? ''),
+  };
 }

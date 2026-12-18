@@ -8,7 +8,12 @@ import {
   runGroqConciergeTurn,
   streamGroqConciergeTurn,
 } from './groq.ts';
-import { getNeighborhoodPhotos, reverseGeocodePostalArea } from './maps.ts';
+import {
+  geocodeItineraryStops,
+  getNeighborhoodPhotos,
+  reverseGeocodePostalArea,
+} from './maps.ts';
+import { getWeekendWeather } from './weather.ts';
 import {
   CHAT_REQUESTS_PER_HOUR,
   consumeAuthAttempt,
@@ -39,6 +44,10 @@ function parseChatPayload(body: Partial<ConciergeChatRequest> | undefined): {
       brief: body.brief,
       model: typeof body.model === 'string' ? body.model : undefined,
       savedPlaces: Array.isArray(body.savedPlaces) ? body.savedPlaces : [],
+      weatherSummary:
+        typeof body.weatherSummary === 'string'
+          ? body.weatherSummary.slice(0, 320)
+          : undefined,
     },
   };
 }
@@ -137,6 +146,59 @@ export function createApiApp(): Express {
       res.json(result);
     } catch {
       res.status(500).json({ error: 'Unable to resolve postal area right now.' });
+    }
+  });
+
+  app.get('/api/weather', async (req, res) => {
+    const rawNeighborhood =
+      typeof req.query.neighborhood === 'string'
+        ? req.query.neighborhood.trim().slice(0, 140)
+        : '';
+    const lat = Number(req.query.lat);
+    const lng = Number(req.query.lng);
+    const coordinates =
+      Number.isFinite(lat) && Number.isFinite(lng)
+        ? { latitude: lat, longitude: lng }
+        : null;
+
+    try {
+      const weather = await getWeekendWeather(rawNeighborhood, coordinates);
+      res.setHeader('Cache-Control', 'public, max-age=1800');
+      res.json(weather);
+    } catch {
+      res.json(null);
+    }
+  });
+
+  app.post('/api/maps/geocode-stops', async (req, res) => {
+    const body = req.body as {
+      stops?: Array<{ id?: unknown; title?: unknown }>;
+      neighborhood?: unknown;
+      coordinates?: { latitude?: unknown; longitude?: unknown } | null;
+    } | null;
+
+    const rawStops = Array.isArray(body?.stops) ? body.stops : [];
+    const stops = rawStops
+      .filter(
+        (s): s is { id: string; title: string } =>
+          Boolean(s && typeof s.id === 'string' && typeof s.title === 'string')
+      )
+      .slice(0, 10);
+
+    const neighborhood =
+      typeof body?.neighborhood === 'string' ? body.neighborhood.slice(0, 140) : '';
+    const lat = Number(body?.coordinates?.latitude);
+    const lng = Number(body?.coordinates?.longitude);
+    const bias =
+      Number.isFinite(lat) && Number.isFinite(lng)
+        ? { latitude: lat, longitude: lng }
+        : null;
+
+    try {
+      const coordsById = await geocodeItineraryStops(stops, neighborhood, bias);
+      res.json({ coordsById });
+    } catch {
+      res.json({ coordsById: {} });
     }
   });
 

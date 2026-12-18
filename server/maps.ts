@@ -51,6 +51,7 @@ interface GooglePlaceResult {
   googleMapsUri?: string;
   formattedAddress?: string;
   rating?: number;
+  location?: { latitude?: number; longitude?: number };
   photos?: GooglePlacePhoto[];
 }
 
@@ -111,7 +112,7 @@ async function searchGooglePlace(
         'Content-Type': 'application/json',
         'X-Goog-Api-Key': apiKey,
         'X-Goog-FieldMask':
-          'places.id,places.displayName,places.googleMapsUri,places.formattedAddress,places.rating,places.photos',
+          'places.id,places.displayName,places.googleMapsUri,places.formattedAddress,places.rating,places.location,places.photos',
       },
       body: JSON.stringify(body),
       signal: controller.signal,
@@ -138,6 +139,14 @@ async function searchGooglePlace(
           imageUrl,
           address: candidate.formattedAddress,
           rating: typeof candidate.rating === 'number' ? candidate.rating : undefined,
+          coordinates:
+            typeof candidate.location?.latitude === 'number' &&
+            typeof candidate.location?.longitude === 'number'
+              ? {
+                  latitude: candidate.location.latitude,
+                  longitude: candidate.location.longitude,
+                }
+              : undefined,
           reviewSnippets: [],
         };
       }
@@ -152,6 +161,14 @@ async function searchGooglePlace(
       uri: first.googleMapsUri || buildMapsSearchUri(query),
       address: first.formattedAddress,
       rating: typeof first.rating === 'number' ? first.rating : undefined,
+      coordinates:
+        typeof first.location?.latitude === 'number' &&
+        typeof first.location?.longitude === 'number'
+          ? {
+              latitude: first.location.latitude,
+              longitude: first.location.longitude,
+            }
+          : undefined,
       reviewSnippets: [],
     };
   } catch {
@@ -604,4 +621,88 @@ export async function reverseGeocodePostalArea(
   });
 
   return result;
+}
+
+const stopCoordCache = new Map<string, CacheEntry<GeoCoordinates | null>>();
+
+export async function geocodeItineraryStops(
+  stops: Array<{ id: string; title: string }>,
+  neighborhood: string,
+  bias?: GeoCoordinates | null
+): Promise<Record<string, GeoCoordinates>> {
+  const coordsById: Record<string, GeoCoordinates> = {};
+  const area = neighborhood.trim();
+  const limited = stops.slice(0, 10);
+
+  const results = await Promise.allSettled(
+    limited.map(async (stop) => {
+      const title = stop.title.trim();
+      if (!title) return null;
+
+      const cacheKey = normalizeCacheKey([title, area]);
+      const cached = stopCoordCache.get(cacheKey);
+      if (cached && Date.now() < cached.expiresAt) {
+        return cached.value ? { id: stop.id, coords: cached.value } : null;
+      }
+
+      const query = area ? `${title}, ${area}` : title;
+      let coords: GeoCoordinates | null = null;
+
+      if (isGoogleMapsConfigured()) {
+        const found = await searchGooglePlace(query, bias);
+        if (found?.coordinates) {
+          coords = found.coordinates;
+        }
+      }
+
+      if (!coords) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 4_000);
+        try {
+          const params = new URLSearchParams({
+            q: query,
+            format: 'jsonv2',
+            limit: '1',
+          });
+          const res = await fetch(
+            `https://nominatim.openstreetmap.org/search?${params.toString()}`,
+            {
+              headers: {
+                'User-Agent': 'QuarterConcierge/1.0 (https://quarter-rho.vercel.app)',
+              },
+              signal: controller.signal,
+            }
+          );
+          if (res.ok) {
+            const items = (await res.json()) as Array<{ lat?: string; lon?: string }>;
+            const first = items[0];
+            const lat = Number(first?.lat);
+            const lon = Number(first?.lon);
+            if (Number.isFinite(lat) && Number.isFinite(lon)) {
+              coords = { latitude: lat, longitude: lon };
+            }
+          }
+        } catch {
+          // Ignore individual geocode failures
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      stopCoordCache.set(cacheKey, {
+        expiresAt: Date.now() + 60 * 60 * 1000,
+        value: coords,
+      });
+
+      return coords ? { id: stop.id, coords } : null;
+    })
+  );
+
+  for (const r of results) {
+    if (r.status === 'fulfilled' && r.value) {
+      coordsById[r.value.id] = r.value.coords;
+    }
+  }
+
+  return coordsById;
 }

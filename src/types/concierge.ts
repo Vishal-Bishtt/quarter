@@ -56,6 +56,7 @@ export interface GroundedPlace {
   imageUrl?: string;
   address?: string;
   rating?: number;
+  coordinates?: GeoCoordinates;
   reviewSnippets: ReviewSnippet[];
 }
 
@@ -97,6 +98,7 @@ export interface ItineraryItem {
   slot: PlanSlot;
   note: string;
   snippet?: string;
+  coordinates?: GeoCoordinates;
   addedAt: string;
 }
 
@@ -117,6 +119,34 @@ export interface ConciergeChatRequest {
   brief: WeekendBrief;
   savedPlaces: Array<{ title: string; day: PlanDay; slot: PlanSlot }>;
   model?: string;
+  weatherSummary?: string;
+}
+
+export interface WeekendWeatherDay {
+  label: 'Saturday' | 'Sunday';
+  date: string;
+  tempMaxC: number;
+  tempMinC: number;
+  rainChance: number;
+  condition: string;
+  icon: 'sun' | 'cloud' | 'rain' | 'storm';
+}
+
+export interface WeekendWeatherResponse {
+  locationLabel: string;
+  days: WeekendWeatherDay[];
+  summary: string;
+}
+
+export interface SharedPlanRecord {
+  id: string;
+  authorName: string;
+  title: string;
+  neighborhood: string;
+  budget: BudgetTier;
+  groupSize: GroupSizeOption;
+  items: ItineraryItem[];
+  createdAt: string;
 }
 
 export interface RateLimitInfo {
