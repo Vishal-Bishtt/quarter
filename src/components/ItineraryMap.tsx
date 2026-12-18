@@ -27,16 +27,27 @@ export function ItineraryMap({
 }: ItineraryMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
+  const attemptedIdsRef = useRef<Set<string>>(new Set());
   const [geocoded, setGeocoded] = useState<Record<string, GeoCoordinates>>({});
   const [loadingCoords, setLoadingCoords] = useState(false);
 
   const missingStops = useMemo(
-    () => items.filter((item) => !item.coordinates && !geocoded[item.id]),
+    () =>
+      items.filter(
+        (item) =>
+          !item.coordinates &&
+          !geocoded[item.id] &&
+          !attemptedIdsRef.current.has(item.id)
+      ),
     [items, geocoded]
   );
 
   useEffect(() => {
     if (missingStops.length === 0) return;
+
+    for (const s of missingStops) {
+      attemptedIdsRef.current.add(s.id);
+    }
 
     let active = true;
     const controller = new AbortController();
@@ -107,10 +118,24 @@ export function ItineraryMap({
         ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
         : 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png';
 
-    L.tileLayer(tileUrl, {
+    const primaryLayer = L.tileLayer(tileUrl, {
       attribution: '&copy; OpenStreetMap &copy; CARTO',
       maxZoom: 19,
     }).addTo(map);
+
+    let fallbackAdded = false;
+    primaryLayer.on('tileerror', () => {
+      if (fallbackAdded) return;
+      fallbackAdded = true;
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors',
+        maxZoom: 19,
+      }).addTo(map);
+    });
+
+    const resizeTimer = window.setTimeout(() => {
+      map.invalidateSize();
+    }, 150);
 
     if (plottedStops.length > 0) {
       const latLngs: [number, number][] = [];
@@ -159,6 +184,7 @@ export function ItineraryMap({
     }
 
     return () => {
+      window.clearTimeout(resizeTimer);
       map.remove();
       mapRef.current = null;
     };

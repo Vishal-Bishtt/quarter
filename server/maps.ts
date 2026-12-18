@@ -625,6 +625,80 @@ export async function reverseGeocodePostalArea(
 
 const stopCoordCache = new Map<string, CacheEntry<GeoCoordinates | null>>();
 
+async function geocodeWithPhoton(
+  query: string,
+  bias?: GeoCoordinates | null
+): Promise<GeoCoordinates | null> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 4_000);
+  try {
+    const params = new URLSearchParams({ q: query, limit: '1' });
+    if (
+      bias &&
+      Number.isFinite(bias.latitude) &&
+      Number.isFinite(bias.longitude)
+    ) {
+      params.set('lat', String(bias.latitude));
+      params.set('lon', String(bias.longitude));
+    }
+    const res = await fetch(`https://photon.komoot.io/api/?${params.toString()}`, {
+      signal: controller.signal,
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      features?: Array<{ geometry?: { coordinates?: [number, number] } }>;
+    };
+    const coords = data.features?.[0]?.geometry?.coordinates;
+    if (
+      Array.isArray(coords) &&
+      coords.length >= 2 &&
+      Number.isFinite(coords[0]) &&
+      Number.isFinite(coords[1])
+    ) {
+      return { latitude: coords[1], longitude: coords[0] };
+    }
+    return null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function geocodeWithNominatim(query: string): Promise<GeoCoordinates | null> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 4_000);
+  try {
+    const params = new URLSearchParams({
+      q: query,
+      format: 'jsonv2',
+      limit: '1',
+    });
+    const res = await fetch(
+      `https://nominatim.openstreetmap.org/search?${params.toString()}`,
+      {
+        headers: {
+          'User-Agent': 'QuarterConcierge/1.0 (https://quarter-rho.vercel.app)',
+        },
+        signal: controller.signal,
+      }
+    );
+    if (!res.ok) return null;
+    const items = (await res.json()) as Array<{ lat?: string; lon?: string }>;
+    const first = items[0];
+    const lat = Number(first?.lat);
+    const lon = Number(first?.lon);
+    if (Number.isFinite(lat) && Number.isFinite(lon)) {
+      return { latitude: lat, longitude: lon };
+    }
+    return null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function geocodeItineraryStops(
   stops: Array<{ id: string; title: string }>,
   neighborhood: string,
@@ -632,6 +706,7 @@ export async function geocodeItineraryStops(
 ): Promise<Record<string, GeoCoordinates>> {
   const coordsById: Record<string, GeoCoordinates> = {};
   const area = neighborhood.trim();
+  const cityPart = area.includes(',') ? area.split(',').slice(-1)[0].trim() : area;
   const limited = stops.slice(0, 10);
 
   const results = await Promise.allSettled(
@@ -645,48 +720,27 @@ export async function geocodeItineraryStops(
         return cached.value ? { id: stop.id, coords: cached.value } : null;
       }
 
-      const query = area ? `${title}, ${area}` : title;
+      const fullQuery = area ? `${title}, ${area}` : title;
+      const cityQuery = cityPart && cityPart !== area ? `${title}, ${cityPart}` : fullQuery;
       let coords: GeoCoordinates | null = null;
 
       if (isGoogleMapsConfigured()) {
-        const found = await searchGooglePlace(query, bias);
+        const found = await searchGooglePlace(fullQuery, bias);
         if (found?.coordinates) {
           coords = found.coordinates;
         }
       }
 
       if (!coords) {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 4_000);
-        try {
-          const params = new URLSearchParams({
-            q: query,
-            format: 'jsonv2',
-            limit: '1',
-          });
-          const res = await fetch(
-            `https://nominatim.openstreetmap.org/search?${params.toString()}`,
-            {
-              headers: {
-                'User-Agent': 'QuarterConcierge/1.0 (https://quarter-rho.vercel.app)',
-              },
-              signal: controller.signal,
-            }
-          );
-          if (res.ok) {
-            const items = (await res.json()) as Array<{ lat?: string; lon?: string }>;
-            const first = items[0];
-            const lat = Number(first?.lat);
-            const lon = Number(first?.lon);
-            if (Number.isFinite(lat) && Number.isFinite(lon)) {
-              coords = { latitude: lat, longitude: lon };
-            }
-          }
-        } catch {
-          // Ignore individual geocode failures
-        } finally {
-          clearTimeout(timer);
-        }
+        coords = await geocodeWithPhoton(fullQuery, bias);
+      }
+
+      if (!coords && cityQuery !== fullQuery) {
+        coords = await geocodeWithPhoton(cityQuery, bias);
+      }
+
+      if (!coords) {
+        coords = await geocodeWithNominatim(cityQuery);
       }
 
       stopCoordCache.set(cacheKey, {
