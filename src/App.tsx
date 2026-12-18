@@ -817,6 +817,17 @@ export default function App() {
     );
   };
 
+  const handleSubmitPreferences = () => {
+    const area = brief.neighborhood.trim() || 'my neighborhood';
+    const focusesText =
+      brief.focuses.length > 0 ? brief.focuses.join(', ') : 'restaurants, parks, and cafes';
+    const notesText =
+      brief.notes.length > 0 ? ` Practical preferences: ${brief.notes.join(', ')}.` : '';
+    void sendMessageToConcierge(
+      `Plan my ${brief.window.toLowerCase()} in ${area} for ${getGroupSummary(brief.groupSize)} on a ${brief.budget} budget, focusing on ${focusesText}.${notesText}`
+    );
+  };
+
   const handleOptimizePlan = () => {
     if (itinerary.length < 2) return;
     const stopList = itinerary
@@ -975,6 +986,8 @@ export default function App() {
                   onSelectChat={handleSelectChat}
                   onDeleteChat={handleDeleteChat}
                   onStartNewChat={handleStartNewChat}
+                  onSubmitPreferences={handleSubmitPreferences}
+                  isLoading={isLoading}
                   userLabel={userLabel}
                   userEmail={userEmail}
                   onSignOut={() => void handleSignOut()}

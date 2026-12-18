@@ -9,6 +9,7 @@ import {
   MessageSquare,
   Moon,
   Plus,
+  Sparkles,
   Sun,
   Trash2,
 } from 'lucide-react';
@@ -42,6 +43,8 @@ interface BriefSidebarProps {
   onSelectChat: (chatId: string) => void;
   onDeleteChat: (chatId: string) => void;
   onStartNewChat: () => void;
+  onSubmitPreferences: () => void;
+  isLoading?: boolean;
   userLabel: string;
   userEmail: string;
   onSignOut: () => void;
@@ -72,6 +75,8 @@ export function BriefSidebar({
   onSelectChat,
   onDeleteChat,
   onStartNewChat,
+  onSubmitPreferences,
+  isLoading,
   userLabel,
   userEmail,
   onSignOut,
@@ -567,6 +572,20 @@ export function BriefSidebar({
               })}
             </div>
           </section>
+
+          <button
+            type="button"
+            disabled={isLoading}
+            onClick={onSubmitPreferences}
+            className="w-full inline-flex items-center justify-center gap-2 px-3.5 py-2.5 min-h-[42px] text-xs font-medium text-white bg-[#14532D] hover:bg-[#166534] dark:bg-[#1E6F43] dark:hover:bg-[#23824F] disabled:opacity-55 rounded-lg shadow-xs transition-colors cursor-pointer disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#14532D] dark:focus-visible:outline-[#4ADE80]"
+          >
+            {isLoading ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+            )}
+            <span>{isLoading ? 'Planning…' : 'Apply preferences & ask Quarter'}</span>
+          </button>
         </div>
       </div>
 
