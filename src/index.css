@@ -123,21 +123,29 @@
 }
 
 .concierge-prose table {
-  display: block;
   width: 100%;
-  overflow-x: auto;
+  table-layout: auto;
   border-collapse: collapse;
   margin-top: 0.75rem;
   margin-bottom: 0.75rem;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 
 .concierge-prose th,
 .concierge-prose td {
-  padding: 0.45rem 0.65rem;
+  padding: 0.55rem 0.65rem;
   border-bottom: 1px solid #E5E7EB;
   text-align: left;
-  white-space: nowrap;
+  vertical-align: top;
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+.concierge-prose th {
+  font-weight: 600;
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
 }
 
 .dark .concierge-prose th,
