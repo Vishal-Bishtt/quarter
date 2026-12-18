@@ -703,11 +703,28 @@ export async function geocodeItineraryStops(
   stops: Array<{ id: string; title: string }>,
   neighborhood: string,
   bias?: GeoCoordinates | null
-): Promise<Record<string, GeoCoordinates>> {
-  const coordsById: Record<string, GeoCoordinates> = {};
+): Promise<{
+  coordsById: Record<string, GeoCoordinates & { approximate?: boolean }>;
+  areaCenter: GeoCoordinates | null;
+}> {
+  const coordsById: Record<string, GeoCoordinates & { approximate?: boolean }> = {};
   const area = neighborhood.trim();
   const cityPart = area.includes(',') ? area.split(',').slice(-1)[0].trim() : area;
   const limited = stops.slice(0, 10);
+
+  let areaCenter: GeoCoordinates | null = bias ?? null;
+  if (!areaCenter && area) {
+    areaCenter =
+      (await geocodeWithPhoton(area)) ??
+      (await geocodeWithNominatim(area));
+    if (!areaCenter && cityPart && cityPart !== area) {
+      areaCenter =
+        (await geocodeWithPhoton(cityPart)) ??
+        (await geocodeWithNominatim(cityPart));
+    }
+  }
+
+  const effectiveBias = bias ?? areaCenter;
 
   const results = await Promise.allSettled(
     limited.map(async (stop) => {
@@ -725,18 +742,18 @@ export async function geocodeItineraryStops(
       let coords: GeoCoordinates | null = null;
 
       if (isGoogleMapsConfigured()) {
-        const found = await searchGooglePlace(fullQuery, bias);
+        const found = await searchGooglePlace(fullQuery, effectiveBias);
         if (found?.coordinates) {
           coords = found.coordinates;
         }
       }
 
       if (!coords) {
-        coords = await geocodeWithPhoton(fullQuery, bias);
+        coords = await geocodeWithPhoton(fullQuery, effectiveBias);
       }
 
       if (!coords && cityQuery !== fullQuery) {
-        coords = await geocodeWithPhoton(cityQuery, bias);
+        coords = await geocodeWithPhoton(cityQuery, effectiveBias);
       }
 
       if (!coords) {
@@ -758,5 +775,21 @@ export async function geocodeItineraryStops(
     }
   }
 
-  return coordsById;
+  if (areaCenter) {
+    let offsetIdx = 0;
+    for (const stop of limited) {
+      if (!coordsById[stop.id] && stop.title.trim()) {
+        const angle = (offsetIdx * 137.5 * Math.PI) / 180;
+        const radius = 0.0025 + offsetIdx * 0.0012;
+        coordsById[stop.id] = {
+          latitude: areaCenter.latitude + Math.sin(angle) * radius,
+          longitude: areaCenter.longitude + Math.cos(angle) * radius,
+          approximate: true,
+        };
+        offsetIdx += 1;
+      }
+    }
+  }
+
+  return { coordsById, areaCenter };
 }

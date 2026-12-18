@@ -195,10 +195,10 @@ export function createApiApp(): Express {
         : null;
 
     try {
-      const coordsById = await geocodeItineraryStops(stops, neighborhood, bias);
-      res.json({ coordsById });
+      const { coordsById, areaCenter } = await geocodeItineraryStops(stops, neighborhood, bias);
+      res.json({ coordsById, areaCenter });
     } catch {
-      res.json({ coordsById: {} });
+      res.json({ coordsById: {}, areaCenter: null });
     }
   });
 

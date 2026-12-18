@@ -4,6 +4,8 @@ import { Loader2, MapPin } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GeoCoordinates, ItineraryItem, ThemeMode } from '../types/concierge.ts';
 
+type StopCoord = GeoCoordinates & { approximate?: boolean };
+
 interface ItineraryMapProps {
   items: ItineraryItem[];
   neighborhood: string;
@@ -28,7 +30,8 @@ export function ItineraryMap({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const attemptedIdsRef = useRef<Set<string>>(new Set());
-  const [geocoded, setGeocoded] = useState<Record<string, GeoCoordinates>>({});
+  const [geocoded, setGeocoded] = useState<Record<string, StopCoord>>({});
+  const [resolvedCenter, setResolvedCenter] = useState<GeoCoordinates | null>(null);
   const [loadingCoords, setLoadingCoords] = useState(false);
 
   const missingStops = useMemo(
@@ -63,10 +66,22 @@ export function ItineraryMap({
       }),
       signal: controller.signal,
     })
-      .then((res) => (res.ok ? (res.json() as Promise<{ coordsById?: Record<string, GeoCoordinates> }>) : null))
+      .then((res) =>
+        res.ok
+          ? (res.json() as Promise<{
+              coordsById?: Record<string, StopCoord>;
+              areaCenter?: GeoCoordinates | null;
+            }>)
+          : null
+      )
       .then((data) => {
-        if (!active || !data?.coordsById) return;
-        setGeocoded((prev) => ({ ...prev, ...data.coordsById }));
+        if (!active || !data) return;
+        if (data.areaCenter) {
+          setResolvedCenter(data.areaCenter);
+        }
+        if (data.coordsById) {
+          setGeocoded((prev) => ({ ...prev, ...data.coordsById }));
+        }
       })
       .catch(() => {
         // Ignore geocode network errors
@@ -88,7 +103,7 @@ export function ItineraryMap({
         order: idx + 1,
         coords: item.coordinates || geocoded[item.id] || null,
       }))
-      .filter((entry): entry is { item: ItineraryItem; order: number; coords: GeoCoordinates } =>
+      .filter((entry): entry is { item: ItineraryItem; order: number; coords: StopCoord } =>
         Boolean(entry.coords)
       );
   }, [items, geocoded]);
@@ -101,8 +116,9 @@ export function ItineraryMap({
       mapRef.current = null;
     }
 
-    const fallbackCenter: [number, number] = centerCoordinates
-      ? [centerCoordinates.latitude, centerCoordinates.longitude]
+    const effectiveCenter = centerCoordinates || resolvedCenter;
+    const fallbackCenter: [number, number] = effectiveCenter
+      ? [effectiveCenter.latitude, effectiveCenter.longitude]
       : [12.9784, 77.6408];
 
     const map = L.map(containerRef.current, {
@@ -113,25 +129,10 @@ export function ItineraryMap({
     });
     mapRef.current = map;
 
-    const tileUrl =
-      theme === 'dark'
-        ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-        : 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png';
-
-    const primaryLayer = L.tileLayer(tileUrl, {
-      attribution: '&copy; OpenStreetMap &copy; CARTO',
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors',
       maxZoom: 19,
     }).addTo(map);
-
-    let fallbackAdded = false;
-    primaryLayer.on('tileerror', () => {
-      if (fallbackAdded) return;
-      fallbackAdded = true;
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; OpenStreetMap contributors',
-        maxZoom: 19,
-      }).addTo(map);
-    });
 
     const resizeTimer = window.setTimeout(() => {
       map.invalidateSize();
@@ -154,6 +155,9 @@ export function ItineraryMap({
         const noteHtml = stop.item.note.trim()
           ? `<div style="font-size:11px;color:#4B5563;margin-top:4px;">${escapeHtml(stop.item.note)}</div>`
           : '';
+        const approxHtml = stop.coords.approximate
+          ? `<div style="font-size:10px;color:#6B7280;margin-top:2px;">Approximate area</div>`
+          : '';
 
         L.marker(pos, { icon })
           .addTo(map)
@@ -161,6 +165,7 @@ export function ItineraryMap({
             `<div style="min-width:150px;font-family:'Plus Jakarta Sans',sans-serif;">
               <div style="font-weight:600;font-size:13px;color:#121614;">${escapeHtml(stop.item.title)}</div>
               <div style="font-size:11px;color:#5E6661;margin-top:2px;">${escapeHtml(stop.item.day)} · ${escapeHtml(stop.item.slot)}</div>
+              ${approxHtml}
               ${noteHtml}
               <a href="${escapeHtml(stop.item.uri)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:6px;font-size:11px;font-weight:600;color:#14532D;text-decoration:underline;">Open in Google Maps</a>
             </div>`
@@ -188,7 +193,7 @@ export function ItineraryMap({
       map.remove();
       mapRef.current = null;
     };
-  }, [plottedStops, centerCoordinates, theme]);
+  }, [plottedStops, centerCoordinates, resolvedCenter, theme]);
 
   return (
     <div className="space-y-2.5">
