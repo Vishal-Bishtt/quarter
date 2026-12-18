@@ -63,7 +63,7 @@ function WeatherIcon({ icon }: { icon: WeekendWeatherDay['icon'] }) {
     case 'storm':
       return <CloudLightning className="w-3.5 h-3.5 text-indigo-500 shrink-0" aria-hidden="true" />;
     default:
-      return <Cloud className="w-3.5 h-3.5 text-[#6B7280] dark:text-[#8490A0] shrink-0" aria-hidden="true" />;
+      return <Cloud className="w-3.5 h-3.5 text-[#6B655E] dark:text-[#A39B90] shrink-0" aria-hidden="true" />;
   }
 }
 
@@ -171,16 +171,16 @@ export function BriefSidebar({
   return (
     <aside
       aria-label="Weekend preferences"
-      className={`h-full min-h-0 w-full flex flex-col bg-white dark:bg-[#14181E] lg:border-r border-[#E4E7EC] dark:border-[#252B34] transition-colors duration-200 ${
-        highlighted ? 'lg:ring-1 lg:ring-inset lg:ring-[#14532D]/30 dark:lg:ring-[#4ADE80]/30' : ''
+      className={`h-full min-h-0 w-full flex flex-col bg-white dark:bg-[#1A1714] lg:border-r border-[#E8E2D9] dark:border-[#2B2621] transition-colors duration-200 ${
+        highlighted ? 'lg:ring-1 lg:ring-inset lg:ring-[#9A3412]/30 dark:lg:ring-[#FB923C]/30' : ''
       }`}
     >
-      <div className="shrink-0 px-4 sm:px-6 lg:px-5 py-3.5 sm:py-4 border-b border-[#E4E7EC] dark:border-[#252B34]">
+      <div className="shrink-0 px-4 sm:px-6 lg:px-5 py-3.5 sm:py-4 border-b border-[#E8E2D9] dark:border-[#2B2621]">
         <div className="max-w-2xl mx-auto w-full lg:max-w-none">
-          <h2 className="font-display text-lg font-medium text-[#111827] dark:text-[#F3F5F8]">
+          <h2 className="font-display text-lg font-medium text-[#1C1917] dark:text-[#F5F2EC]">
             Weekend Brief
           </h2>
-          <p className="mt-1 text-xs text-[#6B7280] dark:text-[#8490A0] leading-relaxed">
+          <p className="mt-1 text-xs text-[#6B655E] dark:text-[#A39B90] leading-relaxed">
             Every recommendation adapts to your neighborhood, group, and budget in real time.
           </p>
         </div>
@@ -194,11 +194,11 @@ export function BriefSidebar({
               <div className="flex items-baseline gap-2 min-w-0">
                 <span
                   id="recent-chats-heading"
-                  className="text-xs font-semibold text-[#111827] dark:text-[#E5E9F0]"
+                  className="text-xs font-semibold text-[#1C1917] dark:text-[#E5E9F0]"
                 >
                   Recent Chats
                 </span>
-                <span className="text-[11px] font-mono tabular-nums text-[#6B7280] dark:text-[#8490A0]">
+                <span className="text-[11px] font-mono tabular-nums text-[#6B655E] dark:text-[#A39B90]">
                   {chats.length}/5
                 </span>
               </div>
@@ -207,7 +207,7 @@ export function BriefSidebar({
                 onClick={onStartNewChat}
                 aria-label="Start a new chat"
                 title="Start a new chat"
-                className="inline-flex items-center gap-1 py-0.5 px-1.5 text-xs font-medium text-[#14532D] dark:text-[#6EE7B7] hover:text-[#166534] dark:hover:text-[#A7F3D0] rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#14532D] dark:focus-visible:outline-[#4ADE80]"
+                className="inline-flex items-center gap-1 py-0.5 px-1.5 text-xs font-medium text-[#9A3412] dark:text-[#FDBA74] hover:text-[#7C2D12] dark:hover:text-[#FED7AA] rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9A3412] dark:focus-visible:outline-[#FB923C]"
               >
                 <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>New</span>
@@ -215,7 +215,7 @@ export function BriefSidebar({
             </div>
 
             {chats.length === 0 ? (
-              <p className="text-xs text-[#6B7280] dark:text-[#8490A0] leading-relaxed py-1">
+              <p className="text-xs text-[#6B655E] dark:text-[#A39B90] leading-relaxed py-1">
                 Your last 5 conversations appear here automatically.
               </p>
             ) : (
@@ -227,27 +227,27 @@ export function BriefSidebar({
                       key={chat.id}
                       className={`group flex items-center gap-1 rounded-md border transition-colors ${
                         isActive
-                          ? 'bg-[#F0FDF4] dark:bg-[#14532D]/30 border-[#14532D]/35 dark:border-[#4ADE80]/35'
-                          : 'bg-white dark:bg-[#1B2028] border-[#E4E7EC] dark:border-[#272E38] hover:border-[#D1D5DB] dark:hover:border-[#3A4352]'
+                          ? 'bg-[#FFF3ED] dark:bg-[#9A3412]/30 border-[#9A3412]/35 dark:border-[#FB923C]/35'
+                          : 'bg-white dark:bg-[#241F1B] border-[#E8E2D9] dark:border-[#322C26] hover:border-[#D6CEC3] dark:hover:border-[#3A4352]'
                       }`}
                     >
                       <button
                         type="button"
                         onClick={() => onSelectChat(chat.id)}
-                        className="flex-1 min-w-0 flex items-center gap-2 px-2.5 py-2 text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#14532D] dark:focus-visible:outline-[#4ADE80] rounded-md"
+                        className="flex-1 min-w-0 flex items-center gap-2 px-2.5 py-2 text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#9A3412] dark:focus-visible:outline-[#FB923C] rounded-md"
                       >
                         <MessageSquare
                           className={`w-3.5 h-3.5 shrink-0 ${
                             isActive
-                              ? 'text-[#14532D] dark:text-[#6EE7B7]'
-                              : 'text-[#6B7280] dark:text-[#8490A0]'
+                              ? 'text-[#9A3412] dark:text-[#FDBA74]'
+                              : 'text-[#6B655E] dark:text-[#A39B90]'
                           }`}
                           aria-hidden="true"
                         />
                         <span
                           className={`text-xs truncate ${
                             isActive
-                              ? 'font-medium text-[#14532D] dark:text-[#6EE7B7]'
+                              ? 'font-medium text-[#9A3412] dark:text-[#FDBA74]'
                               : 'text-[#374151] dark:text-[#D4DCE7]'
                           }`}
                         >
@@ -259,7 +259,7 @@ export function BriefSidebar({
                         onClick={() => onDeleteChat(chat.id)}
                         aria-label={`Delete chat ${chat.title}`}
                         title="Delete chat"
-                        className="p-1.5 mr-1 text-[#9CA3AF] dark:text-[#647080] hover:text-[#991B1B] dark:hover:text-[#FCA5A5] rounded transition-colors shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#14532D] dark:focus-visible:outline-[#4ADE80]"
+                        className="p-1.5 mr-1 text-[#9CA3AF] dark:text-[#647080] hover:text-[#991B1B] dark:hover:text-[#FCA5A5] rounded transition-colors shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#9A3412] dark:focus-visible:outline-[#FB923C]"
                       >
                         <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
@@ -270,7 +270,7 @@ export function BriefSidebar({
             )}
           </section>
 
-          <hr className="border-[#E4E7EC] dark:border-[#252B34]" />
+          <hr className="border-[#E8E2D9] dark:border-[#2B2621]" />
 
           {/* Neighborhood & Geolocation */}
           <section aria-labelledby="brief-neighborhood-label">
@@ -278,7 +278,7 @@ export function BriefSidebar({
               <label
                 id="brief-neighborhood-label"
                 htmlFor="neighborhood-input"
-                className="text-xs font-semibold text-[#111827] dark:text-[#E5E9F0]"
+                className="text-xs font-semibold text-[#1C1917] dark:text-[#E5E9F0]"
               >
                 Neighborhood or City
               </label>
@@ -286,7 +286,7 @@ export function BriefSidebar({
                 type="button"
                 onClick={handleLocateMe}
                 disabled={locating}
-                className="inline-flex items-center gap-1 py-1 text-xs font-medium text-[#14532D] dark:text-[#6EE7B7] hover:text-[#166534] dark:hover:text-[#A7F3D0] disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#14532D] dark:focus-visible:outline-[#4ADE80] rounded-sm"
+                className="inline-flex items-center gap-1 py-1 text-xs font-medium text-[#9A3412] dark:text-[#FDBA74] hover:text-[#7C2D12] dark:hover:text-[#FED7AA] disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9A3412] dark:focus-visible:outline-[#FB923C] rounded-sm"
               >
                 {locating ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -299,7 +299,7 @@ export function BriefSidebar({
 
             <div className="relative">
               <MapPin
-                className="w-4 h-4 text-[#6B7280] dark:text-[#8490A0] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                className="w-4 h-4 text-[#6B655E] dark:text-[#A39B90] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                 aria-hidden="true"
               />
               <input
@@ -315,7 +315,7 @@ export function BriefSidebar({
                   })
                 }
                 placeholder="e.g. Indiranagar, Bengaluru"
-                className="w-full pl-9 pr-3 py-2.5 text-base sm:text-sm text-[#111827] dark:text-[#F3F5F8] placeholder:text-[#9CA3AF] dark:placeholder:text-[#647080] bg-[#F8FAFC] dark:bg-[#1B2028] border border-[#D1D5DB] dark:border-[#2C333E] rounded-md focus:bg-white dark:focus:bg-[#1E242D] focus:border-[#14532D] dark:focus:border-[#4ADE80] focus:outline-none transition-colors"
+                className="w-full pl-9 pr-3 py-2.5 text-base sm:text-sm text-[#1C1917] dark:text-[#F5F2EC] placeholder:text-[#9CA3AF] dark:placeholder:text-[#647080] bg-[#F6F2EC] dark:bg-[#241F1B] border border-[#D6CEC3] dark:border-[#3A332C] rounded-md focus:bg-white dark:focus:bg-[#29231E] focus:border-[#9A3412] dark:focus:border-[#FB923C] focus:outline-none transition-colors"
               />
             </div>
 
@@ -326,7 +326,7 @@ export function BriefSidebar({
             )}
 
             {brief.coordinates && (
-              <p className="mt-1.5 text-[11px] font-mono tabular-nums text-[#6B7280] dark:text-[#8490A0]">
+              <p className="mt-1.5 text-[11px] font-mono tabular-nums text-[#6B655E] dark:text-[#A39B90]">
                 {brief.locationSource === 'gps' ? 'Postal area' : 'Area coordinates'} ·{' '}
                 {brief.locationSource === 'gps'
                   ? `${brief.coordinates.latitude.toFixed(2)}, ${brief.coordinates.longitude.toFixed(2)}`
@@ -350,10 +350,10 @@ export function BriefSidebar({
                         locationSource: 'preset',
                       });
                     }}
-                    className={`py-0.5 text-xs transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#14532D] dark:focus-visible:outline-[#4ADE80] ${
+                    className={`py-0.5 text-xs transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9A3412] dark:focus-visible:outline-[#FB923C] ${
                       isSelected
-                        ? 'font-semibold text-[#14532D] dark:text-[#6EE7B7] underline underline-offset-4'
-                        : 'text-[#6B7280] dark:text-[#8490A0] hover:text-[#111827] dark:hover:text-[#F3F5F8]'
+                        ? 'font-semibold text-[#9A3412] dark:text-[#FDBA74] underline underline-offset-4'
+                        : 'text-[#6B655E] dark:text-[#A39B90] hover:text-[#1C1917] dark:hover:text-[#F5F2EC]'
                     }`}
                   >
                     {preset.label.split(',')[0]}
@@ -363,8 +363,8 @@ export function BriefSidebar({
             </div>
 
             {weather && weather.days.length > 0 && (
-              <div className="mt-3 p-2.5 rounded-lg bg-[#F8FAFC] dark:bg-[#1B2028] border border-[#E4E7EC] dark:border-[#272E38] space-y-2">
-                <div className="flex items-center justify-between text-[11px] font-medium text-[#6B7280] dark:text-[#8490A0]">
+              <div className="mt-3 p-2.5 rounded-lg bg-[#F6F2EC] dark:bg-[#241F1B] border border-[#E8E2D9] dark:border-[#322C26] space-y-2">
+                <div className="flex items-center justify-between text-[11px] font-medium text-[#6B655E] dark:text-[#A39B90]">
                   <span>Weekend forecast</span>
                   <span>Adapted in chat</span>
                 </div>
@@ -372,18 +372,18 @@ export function BriefSidebar({
                   {weather.days.map((day) => (
                     <div
                       key={day.label}
-                      className="rounded-md bg-white dark:bg-[#14181E] border border-[#ECEEF2] dark:border-[#232933] px-2.5 py-2 space-y-1"
+                      className="rounded-md bg-white dark:bg-[#1A1714] border border-[#EFEAE2] dark:border-[#2B2621] px-2.5 py-2 space-y-1"
                     >
                       <div className="flex items-center justify-between gap-1">
-                        <span className="text-[11px] font-semibold text-[#111827] dark:text-[#F3F5F8]">
+                        <span className="text-[11px] font-semibold text-[#1C1917] dark:text-[#F5F2EC]">
                           {day.label.slice(0, 3)}
                         </span>
                         <WeatherIcon icon={day.icon} />
                       </div>
-                      <div className="text-xs font-mono tabular-nums text-[#111827] dark:text-[#E5E9F0]">
-                        {day.tempMaxC}° <span className="text-[#6B7280] dark:text-[#8490A0]">/ {day.tempMinC}°</span>
+                      <div className="text-xs font-mono tabular-nums text-[#1C1917] dark:text-[#E5E9F0]">
+                        {day.tempMaxC}° <span className="text-[#6B655E] dark:text-[#A39B90]">/ {day.tempMinC}°</span>
                       </div>
-                      <div className="text-[10px] text-[#6B7280] dark:text-[#8490A0] truncate">
+                      <div className="text-[10px] text-[#6B655E] dark:text-[#A39B90] truncate">
                         {day.condition}
                         {day.rainChance >= 30 ? ` · ${day.rainChance}%` : ''}
                       </div>
@@ -394,7 +394,7 @@ export function BriefSidebar({
             )}
           </section>
 
-          <hr className="border-[#E4E7EC] dark:border-[#252B34]" />
+          <hr className="border-[#E8E2D9] dark:border-[#2B2621]" />
 
           {/* Group Size & Budget (2-col side by side on tablet, stacked on phone & docked rail) */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 gap-6">
@@ -403,18 +403,18 @@ export function BriefSidebar({
               <div className="flex items-baseline justify-between gap-2 mb-2">
                 <span
                   id="brief-group-label"
-                  className="text-xs font-semibold text-[#111827] dark:text-[#E5E9F0]"
+                  className="text-xs font-semibold text-[#1C1917] dark:text-[#E5E9F0]"
                 >
                   Group Size
                 </span>
-                <span className="text-xs font-mono tabular-nums text-[#6B7280] dark:text-[#8490A0]">
+                <span className="text-xs font-mono tabular-nums text-[#6B655E] dark:text-[#A39B90]">
                   {GROUP_SIZE_OPTIONS.find((o) => o.value === brief.groupSize)?.short}
                 </span>
               </div>
               <div
                 role="group"
                 aria-labelledby="brief-group-label"
-                className="grid grid-cols-4 gap-1 p-1 bg-[#F3F4F6] dark:bg-[#1B2028] rounded-md"
+                className="grid grid-cols-4 gap-1 p-1 bg-[#F1EBE3] dark:bg-[#241F1B] rounded-md"
               >
                 {GROUP_SIZE_OPTIONS.map((option) => {
                   const active = brief.groupSize === option.value;
@@ -424,10 +424,10 @@ export function BriefSidebar({
                       type="button"
                       onClick={() => onChange({ ...brief, groupSize: option.value })}
                       aria-pressed={active}
-                      className={`py-2.5 lg:py-2 px-1 sm:px-2 text-[11px] sm:text-xs font-medium rounded transition-colors duration-150 whitespace-nowrap truncate cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#14532D] dark:focus-visible:outline-[#4ADE80] ${
+                      className={`py-2.5 lg:py-2 px-1 sm:px-2 text-[11px] sm:text-xs font-medium rounded transition-colors duration-150 whitespace-nowrap truncate cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#9A3412] dark:focus-visible:outline-[#FB923C] ${
                         active
-                          ? 'bg-white dark:bg-[#262D37] text-[#111827] dark:text-[#F3F5F8] shadow-xs'
-                          : 'text-[#6B7280] dark:text-[#8490A0] hover:text-[#111827] dark:hover:text-[#F3F5F8]'
+                          ? 'bg-white dark:bg-[#302A24] text-[#1C1917] dark:text-[#F5F2EC] shadow-xs'
+                          : 'text-[#6B655E] dark:text-[#A39B90] hover:text-[#1C1917] dark:hover:text-[#F5F2EC]'
                       }`}
                     >
                       {option.label}
@@ -443,11 +443,11 @@ export function BriefSidebar({
                 <label
                   id="brief-budget-label"
                   htmlFor="budget-slider"
-                  className="text-xs font-semibold text-[#111827] dark:text-[#E5E9F0]"
+                  className="text-xs font-semibold text-[#1C1917] dark:text-[#E5E9F0]"
                 >
                   Budget
                 </label>
-                <span className="text-xs font-mono tabular-nums text-[#14532D] dark:text-[#6EE7B7] font-medium truncate">
+                <span className="text-xs font-mono tabular-nums text-[#9A3412] dark:text-[#FDBA74] font-medium truncate">
                   {formatBudgetAmount(activeBudgetAmount)} · {getBudgetVibeLabel(activeBudgetAmount)}
                 </span>
               </div>
@@ -468,9 +468,9 @@ export function BriefSidebar({
                     });
                   }}
                   aria-valuetext={`${formatBudgetAmount(activeBudgetAmount)} (${getBudgetVibeLabel(activeBudgetAmount)})`}
-                  className="w-full h-1.5 rounded-lg appearance-none cursor-pointer bg-[#E4E7EC] dark:bg-[#252B34] accent-[#14532D] dark:accent-[#6EE7B7]"
+                  className="w-full h-1.5 rounded-lg appearance-none cursor-pointer bg-[#E8E2D9] dark:bg-[#2B2621] accent-[#9A3412] dark:accent-[#FDBA74]"
                 />
-                <div className="mt-1.5 flex items-center justify-between text-[10px] font-mono tabular-nums text-[#6B7280] dark:text-[#8490A0]">
+                <div className="mt-1.5 flex items-center justify-between text-[10px] font-mono tabular-nums text-[#6B655E] dark:text-[#A39B90]">
                   <span>₹300</span>
                   <span>₹1.5k</span>
                   <span>₹3k</span>
@@ -480,13 +480,13 @@ export function BriefSidebar({
             </section>
           </div>
 
-          <hr className="border-[#E4E7EC] dark:border-[#252B34]" />
+          <hr className="border-[#E8E2D9] dark:border-[#2B2621]" />
 
           {/* Timing Window */}
           <section aria-labelledby="brief-window-label">
             <span
               id="brief-window-label"
-              className="block text-xs font-semibold text-[#111827] dark:text-[#E5E9F0] mb-2"
+              className="block text-xs font-semibold text-[#1C1917] dark:text-[#E5E9F0] mb-2"
             >
               Timing
             </span>
@@ -503,10 +503,10 @@ export function BriefSidebar({
                     type="button"
                     onClick={() => onChange({ ...brief, window: win })}
                     aria-pressed={active}
-                    className={`px-2.5 py-2.5 lg:py-2 text-xs font-medium rounded-md border text-center transition-colors duration-150 whitespace-nowrap truncate cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#14532D] dark:focus-visible:outline-[#4ADE80] ${
+                    className={`px-2.5 py-2.5 lg:py-2 text-xs font-medium rounded-md border text-center transition-colors duration-150 whitespace-nowrap truncate cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#9A3412] dark:focus-visible:outline-[#FB923C] ${
                       active
-                        ? 'bg-[#F0FDF4] dark:bg-[#14532D]/30 border-[#14532D]/40 dark:border-[#4ADE80]/40 text-[#14532D] dark:text-[#6EE7B7]'
-                        : 'bg-white dark:bg-[#1B2028] border-[#E4E7EC] dark:border-[#272E38] text-[#4B5563] dark:text-[#A8B2C1] hover:border-[#D1D5DB] dark:hover:border-[#3A4352] hover:text-[#111827] dark:hover:text-[#F3F5F8]'
+                        ? 'bg-[#FFF3ED] dark:bg-[#9A3412]/30 border-[#9A3412]/40 dark:border-[#FB923C]/40 text-[#9A3412] dark:text-[#FDBA74]'
+                        : 'bg-white dark:bg-[#241F1B] border-[#E8E2D9] dark:border-[#322C26] text-[#4B5563] dark:text-[#A8B2C1] hover:border-[#D6CEC3] dark:hover:border-[#3A4352] hover:text-[#1C1917] dark:hover:text-[#F5F2EC]'
                     }`}
                   >
                     {win}
@@ -521,11 +521,11 @@ export function BriefSidebar({
             <div className="flex items-baseline justify-between mb-2">
               <span
                 id="brief-focus-label"
-                className="text-xs font-semibold text-[#111827] dark:text-[#E5E9F0]"
+                className="text-xs font-semibold text-[#1C1917] dark:text-[#E5E9F0]"
               >
                 Interests
               </span>
-              <span className="text-xs font-mono tabular-nums text-[#6B7280] dark:text-[#8490A0]">
+              <span className="text-xs font-mono tabular-nums text-[#6B655E] dark:text-[#A39B90]">
                 {brief.focuses.length} selected
               </span>
             </div>
@@ -538,10 +538,10 @@ export function BriefSidebar({
                     type="button"
                     onClick={() => toggleFocus(category)}
                     aria-pressed={active}
-                    className={`px-2.5 py-2.5 lg:py-2 text-xs font-medium rounded-md border text-left transition-colors duration-150 whitespace-nowrap truncate cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#14532D] dark:focus-visible:outline-[#4ADE80] ${
+                    className={`px-2.5 py-2.5 lg:py-2 text-xs font-medium rounded-md border text-left transition-colors duration-150 whitespace-nowrap truncate cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#9A3412] dark:focus-visible:outline-[#FB923C] ${
                       active
-                        ? 'bg-[#F0FDF4] dark:bg-[#14532D]/30 border-[#14532D]/40 dark:border-[#4ADE80]/40 text-[#14532D] dark:text-[#6EE7B7]'
-                        : 'bg-white dark:bg-[#1B2028] border-[#E4E7EC] dark:border-[#272E38] text-[#4B5563] dark:text-[#A8B2C1] hover:border-[#D1D5DB] dark:hover:border-[#3A4352] hover:text-[#111827] dark:hover:text-[#F3F5F8]'
+                        ? 'bg-[#FFF3ED] dark:bg-[#9A3412]/30 border-[#9A3412]/40 dark:border-[#FB923C]/40 text-[#9A3412] dark:text-[#FDBA74]'
+                        : 'bg-white dark:bg-[#241F1B] border-[#E8E2D9] dark:border-[#322C26] text-[#4B5563] dark:text-[#A8B2C1] hover:border-[#D6CEC3] dark:hover:border-[#3A4352] hover:text-[#1C1917] dark:hover:text-[#F5F2EC]'
                     }`}
                   >
                     {category}
@@ -555,7 +555,7 @@ export function BriefSidebar({
           <section aria-labelledby="brief-notes-label">
             <span
               id="brief-notes-label"
-              className="block text-xs font-semibold text-[#111827] dark:text-[#E5E9F0] mb-2"
+              className="block text-xs font-semibold text-[#1C1917] dark:text-[#E5E9F0] mb-2"
             >
               Practical Notes
             </span>
@@ -568,10 +568,10 @@ export function BriefSidebar({
                     type="button"
                     onClick={() => toggleNote(note)}
                     aria-pressed={active}
-                    className={`px-2.5 py-2.5 lg:py-2 text-xs font-medium rounded-md border text-left transition-colors duration-150 whitespace-nowrap truncate cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#14532D] dark:focus-visible:outline-[#4ADE80] ${
+                    className={`px-2.5 py-2.5 lg:py-2 text-xs font-medium rounded-md border text-left transition-colors duration-150 whitespace-nowrap truncate cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#9A3412] dark:focus-visible:outline-[#FB923C] ${
                       active
-                        ? 'bg-[#F0FDF4] dark:bg-[#14532D]/30 border-[#14532D]/40 dark:border-[#4ADE80]/40 text-[#14532D] dark:text-[#6EE7B7]'
-                        : 'bg-white dark:bg-[#1B2028] border-[#E4E7EC] dark:border-[#272E38] text-[#4B5563] dark:text-[#A8B2C1] hover:border-[#D1D5DB] dark:hover:border-[#3A4352] hover:text-[#111827] dark:hover:text-[#F3F5F8]'
+                        ? 'bg-[#FFF3ED] dark:bg-[#9A3412]/30 border-[#9A3412]/40 dark:border-[#FB923C]/40 text-[#9A3412] dark:text-[#FDBA74]'
+                        : 'bg-white dark:bg-[#241F1B] border-[#E8E2D9] dark:border-[#322C26] text-[#4B5563] dark:text-[#A8B2C1] hover:border-[#D6CEC3] dark:hover:border-[#3A4352] hover:text-[#1C1917] dark:hover:text-[#F5F2EC]'
                     }`}
                   >
                     {note}
@@ -585,7 +585,7 @@ export function BriefSidebar({
             type="button"
             disabled={isLoading}
             onClick={onSubmitPreferences}
-            className="w-full inline-flex items-center justify-center gap-2 px-3.5 py-2.5 min-h-[42px] text-xs font-medium text-white bg-[#14532D] hover:bg-[#166534] dark:bg-[#1E6F43] dark:hover:bg-[#23824F] disabled:opacity-55 rounded-lg shadow-xs transition-colors cursor-pointer disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#14532D] dark:focus-visible:outline-[#4ADE80]"
+            className="w-full inline-flex items-center justify-center gap-2 px-3.5 py-2.5 min-h-[42px] text-xs font-medium text-white bg-[#9A3412] hover:bg-[#7C2D12] dark:bg-[#C2410C] dark:hover:bg-[#EA580C] disabled:opacity-55 rounded-lg shadow-xs transition-colors cursor-pointer disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9A3412] dark:focus-visible:outline-[#FB923C]"
           >
             {isLoading ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -598,14 +598,14 @@ export function BriefSidebar({
       </div>
 
       {/* Account & Appearance Footer */}
-      <div className="shrink-0 px-4 sm:px-6 lg:px-5 py-3 sm:py-3.5 border-t border-[#E4E7EC] dark:border-[#252B34] bg-[#FAFAFB] dark:bg-[#11151B] space-y-3">
-        <div className="max-w-2xl mx-auto w-full lg:max-w-none flex items-center justify-between gap-2 pb-2.5 border-b border-[#ECEEF2] dark:border-[#232933]">
+      <div className="shrink-0 px-4 sm:px-6 lg:px-5 py-3 sm:py-3.5 border-t border-[#E8E2D9] dark:border-[#2B2621] bg-[#F7F3ED] dark:bg-[#161310] space-y-3">
+        <div className="max-w-2xl mx-auto w-full lg:max-w-none flex items-center justify-between gap-2 pb-2.5 border-b border-[#EFEAE2] dark:border-[#2B2621]">
           <div className="min-w-0">
-            <p className="text-xs font-semibold text-[#111827] dark:text-[#F3F5F8] truncate">
+            <p className="text-xs font-semibold text-[#1C1917] dark:text-[#F5F2EC] truncate">
               {userLabel}
             </p>
             {userEmail && (
-              <p className="text-[11px] text-[#6B7280] dark:text-[#8490A0] truncate">
+              <p className="text-[11px] text-[#6B655E] dark:text-[#A39B90] truncate">
                 {userEmail}
               </p>
             )}
@@ -615,7 +615,7 @@ export function BriefSidebar({
             onClick={onSignOut}
             aria-label="Sign out"
             title="Sign out"
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[34px] lg:min-h-[30px] text-xs font-medium text-[#4B5563] dark:text-[#A8B2C1] hover:text-[#111827] dark:hover:text-[#F3F5F8] bg-white dark:bg-[#1B2028] hover:bg-[#F3F4F6] dark:hover:bg-[#232933] border border-[#E4E7EC] dark:border-[#272E38] rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#14532D] dark:focus-visible:outline-[#4ADE80]"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[34px] lg:min-h-[30px] text-xs font-medium text-[#4B5563] dark:text-[#A8B2C1] hover:text-[#1C1917] dark:hover:text-[#F5F2EC] bg-white dark:bg-[#241F1B] hover:bg-[#F1EBE3] dark:hover:bg-[#2B2621] border border-[#E8E2D9] dark:border-[#322C26] rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#9A3412] dark:focus-visible:outline-[#FB923C]"
           >
             <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Sign out</span>
@@ -623,22 +623,22 @@ export function BriefSidebar({
         </div>
 
         <div className="max-w-2xl mx-auto w-full lg:max-w-none flex items-center justify-between gap-3">
-          <span className="text-xs font-semibold text-[#111827] dark:text-[#E5E9F0]">
+          <span className="text-xs font-semibold text-[#1C1917] dark:text-[#E5E9F0]">
             Appearance
           </span>
           <div
             role="group"
             aria-label="Color theme"
-            className="inline-grid grid-cols-2 gap-1 p-1 bg-[#F3F4F6] dark:bg-[#1B2028] rounded-md"
+            className="inline-grid grid-cols-2 gap-1 p-1 bg-[#F1EBE3] dark:bg-[#241F1B] rounded-md"
           >
             <button
               type="button"
               onClick={() => onThemeChange('light')}
               aria-pressed={theme === 'light'}
-              className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 min-h-[34px] lg:min-h-[30px] text-xs font-medium rounded transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#14532D] dark:focus-visible:outline-[#4ADE80] ${
+              className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 min-h-[34px] lg:min-h-[30px] text-xs font-medium rounded transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#9A3412] dark:focus-visible:outline-[#FB923C] ${
                 theme === 'light'
-                  ? 'bg-white text-[#111827] shadow-xs'
-                  : 'text-[#6B7280] dark:text-[#8490A0] hover:text-[#111827] dark:hover:text-[#F3F5F8]'
+                  ? 'bg-white text-[#1C1917] shadow-xs'
+                  : 'text-[#6B655E] dark:text-[#A39B90] hover:text-[#1C1917] dark:hover:text-[#F5F2EC]'
               }`}
             >
               <Sun className="w-3.5 h-3.5" aria-hidden="true" />
@@ -648,10 +648,10 @@ export function BriefSidebar({
               type="button"
               onClick={() => onThemeChange('dark')}
               aria-pressed={theme === 'dark'}
-              className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 min-h-[34px] lg:min-h-[30px] text-xs font-medium rounded transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#14532D] dark:focus-visible:outline-[#4ADE80] ${
+              className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 min-h-[34px] lg:min-h-[30px] text-xs font-medium rounded transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#9A3412] dark:focus-visible:outline-[#FB923C] ${
                 theme === 'dark'
-                  ? 'bg-[#262D37] text-[#F3F5F8] shadow-xs'
-                  : 'text-[#6B7280] hover:text-[#111827]'
+                  ? 'bg-[#302A24] text-[#F5F2EC] shadow-xs'
+                  : 'text-[#6B655E] hover:text-[#1C1917]'
               }`}
             >
               <Moon className="w-3.5 h-3.5" aria-hidden="true" />

@@ -82,7 +82,7 @@ function EditorialImage({
   if (failed) {
     return (
       <div
-        className={`flex flex-col items-center justify-center bg-gradient-to-br from-[#EEF2F0] via-[#E4EAE6] to-[#DCE4DF] dark:from-[#1B2320] dark:via-[#151C19] dark:to-[#111715] text-[#14532D] dark:text-[#6EE7B7] px-6 text-center ${className || ''}`}
+        className={`flex flex-col items-center justify-center bg-gradient-to-br from-[#EEF2F0] via-[#E4EAE6] to-[#DCE4DF] dark:from-[#1B2320] dark:via-[#151C19] dark:to-[#111715] text-[#9A3412] dark:text-[#FDBA74] px-6 text-center ${className || ''}`}
       >
         <Compass className="w-7 h-7 mb-2 opacity-70" aria-hidden="true" />
         <span className="font-display text-sm font-medium">{fallbackTitle}</span>
@@ -333,15 +333,15 @@ export function ConciergeThread({
   const briefSummary = formatBriefSummary(brief);
 
   return (
-    <main className="flex-1 min-w-0 h-full min-h-0 flex flex-col bg-[#F5F6F7] dark:bg-[#0D1014] transition-colors duration-200">
+    <main className="flex-1 min-w-0 h-full min-h-0 flex flex-col bg-[#FBF9F5] dark:bg-[#12100E] transition-colors duration-200">
       {/* Scrollable Thread or Editorial Welcome */}
       <div className="flex-1 min-h-0 overflow-y-auto editorial-scroll">
         {/* Compact active-brief & recent-chats bar on <lg where left rail is tabbed */}
-        <div className="lg:hidden bg-white dark:bg-[#14181E] border-b border-[#E4E7EC] dark:border-[#252B34]">
+        <div className="lg:hidden bg-white dark:bg-[#1A1714] border-b border-[#E8E2D9] dark:border-[#2B2621]">
           <div className="px-3.5 sm:px-6 py-2 flex items-center justify-between gap-3">
             <div className="min-w-0 flex items-center gap-2 text-xs text-[#4B5563] dark:text-[#A8B2C1]">
               <MapPin
-                className="w-3.5 h-3.5 text-[#14532D] dark:text-[#6EE7B7] shrink-0"
+                className="w-3.5 h-3.5 text-[#9A3412] dark:text-[#FDBA74] shrink-0"
                 aria-hidden="true"
               />
               <span className="truncate">{briefSummary}</span>
@@ -351,11 +351,11 @@ export function ConciergeThread({
                 type="button"
                 onClick={() => setMobileChatsOpen((prev) => !prev)}
                 aria-expanded={mobileChatsOpen}
-                className="inline-flex items-center gap-1 text-xs font-medium text-[#4B5563] dark:text-[#A8B2C1] hover:text-[#111827] dark:hover:text-[#F3F5F8] py-1 whitespace-nowrap cursor-pointer"
+                className="inline-flex items-center gap-1 text-xs font-medium text-[#4B5563] dark:text-[#A8B2C1] hover:text-[#1C1917] dark:hover:text-[#F5F2EC] py-1 whitespace-nowrap cursor-pointer"
               >
                 <History className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Chats</span>
-                <span className="font-mono tabular-nums text-[11px] text-[#6B7280] dark:text-[#8490A0]">
+                <span className="font-mono tabular-nums text-[11px] text-[#6B655E] dark:text-[#A39B90]">
                   ({chats.length}/5)
                 </span>
                 <ChevronDown
@@ -368,7 +368,7 @@ export function ConciergeThread({
               <button
                 type="button"
                 onClick={onOpenPreferences}
-                className="text-xs font-medium text-[#14532D] dark:text-[#6EE7B7] hover:text-[#166534] dark:hover:text-[#A7F3D0] py-1 px-1 whitespace-nowrap shrink-0 cursor-pointer"
+                className="text-xs font-medium text-[#9A3412] dark:text-[#FDBA74] hover:text-[#7C2D12] dark:hover:text-[#FED7AA] py-1 px-1 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 Edit brief
               </button>
@@ -376,9 +376,9 @@ export function ConciergeThread({
           </div>
 
           {mobileChatsOpen && (
-            <div className="px-3.5 sm:px-6 pb-3 pt-1 border-t border-[#ECEEF2] dark:border-[#232933] space-y-2">
+            <div className="px-3.5 sm:px-6 pb-3 pt-1 border-t border-[#EFEAE2] dark:border-[#2B2621] space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-medium text-[#6B7280] dark:text-[#8490A0]">
+                <span className="text-[11px] font-medium text-[#6B655E] dark:text-[#A39B90]">
                   Last 5 conversations
                 </span>
                 <button
@@ -387,14 +387,14 @@ export function ConciergeThread({
                     setMobileChatsOpen(false);
                     onStartNewChat();
                   }}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-[#14532D] dark:text-[#6EE7B7] hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-[#9A3412] dark:text-[#FDBA74] hover:underline cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>New chat</span>
                 </button>
               </div>
               {chats.length === 0 ? (
-                <p className="text-xs text-[#6B7280] dark:text-[#8490A0]">
+                <p className="text-xs text-[#6B655E] dark:text-[#A39B90]">
                   No saved chats yet. Start asking Quarter below.
                 </p>
               ) : (
@@ -406,8 +406,8 @@ export function ConciergeThread({
                         key={chat.id}
                         className={`flex items-center gap-1 rounded-md border ${
                           isActive
-                            ? 'bg-[#F0FDF4] dark:bg-[#14532D]/30 border-[#14532D]/35 dark:border-[#4ADE80]/35'
-                            : 'bg-[#F8FAFC] dark:bg-[#1B2028] border-[#E4E7EC] dark:border-[#272E38]'
+                            ? 'bg-[#FFF3ED] dark:bg-[#9A3412]/30 border-[#9A3412]/35 dark:border-[#FB923C]/35'
+                            : 'bg-[#F6F2EC] dark:bg-[#241F1B] border-[#E8E2D9] dark:border-[#322C26]'
                         }`}
                       >
                         <button
@@ -421,15 +421,15 @@ export function ConciergeThread({
                           <MessageSquare
                             className={`w-3.5 h-3.5 shrink-0 ${
                               isActive
-                                ? 'text-[#14532D] dark:text-[#6EE7B7]'
-                                : 'text-[#6B7280] dark:text-[#8490A0]'
+                                ? 'text-[#9A3412] dark:text-[#FDBA74]'
+                                : 'text-[#6B655E] dark:text-[#A39B90]'
                             }`}
                             aria-hidden="true"
                           />
                           <span
                             className={`text-xs truncate ${
                               isActive
-                                ? 'font-medium text-[#14532D] dark:text-[#6EE7B7]'
+                                ? 'font-medium text-[#9A3412] dark:text-[#FDBA74]'
                                 : 'text-[#374151] dark:text-[#D4DCE7]'
                             }`}
                           >
@@ -461,7 +461,7 @@ export function ConciergeThread({
             {/* Hero Editorial Frame (auto-expands safely on narrow screens so text never clips) */}
             <section
               data-hero-frame
-              className="relative overflow-hidden rounded-2xl border border-border bg-[#111827] shadow-sm ring-1 ring-black/5 dark:ring-white/5 min-h-[235px] sm:min-h-[268px] md:min-h-[290px]"
+              className="relative overflow-hidden rounded-2xl border border-border bg-[#1C1917] shadow-sm ring-1 ring-black/5 dark:ring-white/5 min-h-[235px] sm:min-h-[268px] md:min-h-[290px]"
             >
               <EditorialImage
                 src={neighborhoodPhotos?.hero?.imageUrl || HERO_PROMENADE_IMAGE}
@@ -481,7 +481,7 @@ export function ConciergeThread({
                   rel="noopener noreferrer"
                   className="absolute top-3 right-3 z-20 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/55 hover:bg-black/75 backdrop-blur-xs text-[11px] text-white/90 border border-white/15 transition-colors"
                 >
-                  <MapPin className="w-3 h-3 text-[#6EE7B7]" aria-hidden="true" />
+                  <MapPin className="w-3 h-3 text-[#FDBA74]" aria-hidden="true" />
                   <span className="max-w-[180px] truncate">
                     {neighborhoodPhotos.hero.placeName}
                   </span>
@@ -510,11 +510,11 @@ export function ConciergeThread({
               <div className="flex items-baseline justify-between gap-3 mb-3">
                 <h2
                   id="starter-prompts-heading"
-                  className="font-display text-base sm:text-lg font-medium text-[#111827] dark:text-[#F3F5F8]"
+                  className="font-display text-base sm:text-lg font-medium text-[#1C1917] dark:text-[#F5F2EC]"
                 >
                   Start with a weekend mood
                 </h2>
-                <span className="text-xs text-[#6B7280] dark:text-[#8490A0] hidden sm:inline truncate max-w-[55%]">
+                <span className="text-xs text-[#6B655E] dark:text-[#A39B90] hidden sm:inline truncate max-w-[55%]">
                   {briefSummary}
                 </span>
               </div>
@@ -536,10 +536,10 @@ export function ConciergeThread({
                       type="button"
                       disabled={isLoading || isRateLimited}
                       onClick={() => onSendMessage(starter.buildPrompt(brief))}
-                      className="group text-left bg-card border border-border hover:border-[#14532D]/45 dark:hover:border-[#4ADE80]/45 hover:-translate-y-0.5 hover:shadow-md disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:shadow-none rounded-xl overflow-hidden transition-all duration-200 flex flex-col cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                      className="group text-left bg-card border border-border hover:border-[#9A3412]/45 dark:hover:border-[#FB923C]/45 hover:-translate-y-0.5 hover:shadow-md disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:shadow-none rounded-xl overflow-hidden transition-all duration-200 flex flex-col cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >
                       {cardImage && (
-                        <div className="aspect-[16/9] w-full overflow-hidden bg-[#EEF2F0] dark:bg-[#1B2028]">
+                        <div className="aspect-[16/9] w-full overflow-hidden bg-[#EEF2F0] dark:bg-[#241F1B]">
                           <EditorialImage
                             src={cardImage}
                             alt={
@@ -554,17 +554,17 @@ export function ConciergeThread({
                       )}
                     <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3">
                       <div>
-                        <p className="text-xs text-[#6B7280] dark:text-[#8490A0] font-medium">
+                        <p className="text-xs text-[#6B655E] dark:text-[#A39B90] font-medium">
                           {starter.kicker}
                         </p>
-                        <h3 className="mt-1 font-display text-base font-medium text-[#111827] dark:text-[#F3F5F8] group-hover:text-[#14532D] dark:group-hover:text-[#6EE7B7] transition-colors leading-snug">
+                        <h3 className="mt-1 font-display text-base font-medium text-[#1C1917] dark:text-[#F5F2EC] group-hover:text-[#9A3412] dark:group-hover:text-[#FDBA74] transition-colors leading-snug">
                           {starter.title}
                         </h3>
                         <p className="mt-1.5 text-xs text-[#4B5563] dark:text-[#A8B2C1] leading-relaxed">
                           {starter.description}
                         </p>
                       </div>
-                      <span className="inline-flex items-center gap-1 text-xs font-medium text-[#14532D] dark:text-[#6EE7B7]">
+                      <span className="inline-flex items-center gap-1 text-xs font-medium text-[#9A3412] dark:text-[#FDBA74]">
                         <span>Ask concierge</span>
                         <ArrowRight
                           className="w-3.5 h-3.5 transition-transform duration-150 group-hover:translate-x-0.5"
@@ -599,31 +599,31 @@ export function ConciergeThread({
                 >
                   {isUser ? (
                     <div className="max-w-[90%] sm:max-w-[78%]">
-                      <div className="flex items-center justify-end gap-2 text-xs text-[#6B7280] dark:text-[#8490A0] mb-1.5">
+                      <div className="flex items-center justify-end gap-2 text-xs text-[#6B655E] dark:text-[#A39B90] mb-1.5">
                         <span>You</span>
                         <span aria-hidden="true">·</span>
                         <time className="font-mono tabular-nums">{message.timestamp}</time>
                       </div>
-                      <div className="bg-[#111827] dark:bg-[#1E6F43] text-white rounded-xl px-3.5 sm:px-4 py-2.5 sm:py-3 text-sm leading-relaxed break-words">
+                      <div className="bg-[#1C1917] dark:bg-[#C2410C] text-white rounded-xl px-3.5 sm:px-4 py-2.5 sm:py-3 text-sm leading-relaxed break-words">
                         {message.text}
                       </div>
                       {message.briefSummary && (
-                        <p className="mt-1.5 text-[11px] text-[#6B7280] dark:text-[#8490A0] text-right break-words">
+                        <p className="mt-1.5 text-[11px] text-[#6B655E] dark:text-[#A39B90] text-right break-words">
                           {message.briefSummary}
                         </p>
                       )}
                     </div>
                   ) : (
                     <div className="min-w-0">
-                      <div className="flex items-center justify-between gap-3 pb-3 mb-3 border-b border-[#ECEEF2] dark:border-[#232933]">
-                        <div className="flex items-baseline gap-2 text-xs text-[#6B7280] dark:text-[#8490A0] min-w-0">
-                          <span className="font-display text-sm font-medium text-[#111827] dark:text-[#F3F5F8] shrink-0">
+                      <div className="flex items-center justify-between gap-3 pb-3 mb-3 border-b border-[#EFEAE2] dark:border-[#2B2621]">
+                        <div className="flex items-baseline gap-2 text-xs text-[#6B655E] dark:text-[#A39B90] min-w-0">
+                          <span className="font-display text-sm font-medium text-[#1C1917] dark:text-[#F5F2EC] shrink-0">
                             Quarter
                           </span>
                           <span aria-hidden="true">·</span>
                           <span className="truncate">Local Concierge</span>
                         </div>
-                        <time className="text-xs font-mono tabular-nums text-[#6B7280] dark:text-[#8490A0] shrink-0">
+                        <time className="text-xs font-mono tabular-nums text-[#6B655E] dark:text-[#A39B90] shrink-0">
                           {message.timestamp}
                         </time>
                       </div>
@@ -640,7 +640,7 @@ export function ConciergeThread({
                           <button
                             type="button"
                             onClick={onRetryLast}
-                            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 text-xs font-medium text-[#111827] dark:text-[#F3F5F8] border border-[#D1D5DB] dark:border-[#2C333E] hover:bg-[#F9FAFB] dark:hover:bg-[#1E242D] rounded-md whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-auto"
+                            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 text-xs font-medium text-[#1C1917] dark:text-[#F5F2EC] border border-[#D6CEC3] dark:border-[#3A332C] hover:bg-[#F9FAFB] dark:hover:bg-[#29231E] rounded-md whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-auto"
                           >
                             <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Try again</span>
@@ -697,7 +697,7 @@ export function ConciergeThread({
                                   return (
                                     <div
                                       key={place.id || idx}
-                                      className="flex flex-col sm:flex-row gap-4 items-start py-3 border-b border-[#ECEEF2] dark:border-[#232933] last:border-b-0"
+                                      className="flex flex-col sm:flex-row gap-4 items-start py-3 border-b border-[#EFEAE2] dark:border-[#2B2621] last:border-b-0"
                                     >
                                       <div className="flex-1 min-w-0 concierge-prose">
                                         <ReactMarkdown
@@ -710,13 +710,13 @@ export function ConciergeThread({
 
                                       <div
                                         data-venue-card
-                                        className="w-full sm:w-48 lg:w-56 shrink-0 bg-secondary/60 dark:bg-[#1B2028] border border-border rounded-xl overflow-hidden shadow-xs hover:shadow-sm transition-shadow duration-200"
+                                        className="w-full sm:w-48 lg:w-56 shrink-0 bg-secondary/60 dark:bg-[#241F1B] border border-border rounded-xl overflow-hidden shadow-xs hover:shadow-sm transition-shadow duration-200"
                                       >
                                         <a
                                           href={place.uri}
                                           target="_blank"
                                           rel="noopener noreferrer"
-                                          className="block aspect-[4/3] w-full overflow-hidden bg-[#EEF2F0] dark:bg-[#14181E]"
+                                          className="block aspect-[4/3] w-full overflow-hidden bg-[#EEF2F0] dark:bg-[#1A1714]"
                                         >
                                           <EditorialImage
                                             src={place.imageUrl}
@@ -730,12 +730,12 @@ export function ConciergeThread({
                                             href={place.uri}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="inline-flex items-center gap-1 text-[11px] font-medium text-[#14532D] dark:text-[#6EE7B7] hover:underline truncate"
+                                            className="inline-flex items-center gap-1 text-[11px] font-medium text-[#9A3412] dark:text-[#FDBA74] hover:underline truncate"
                                           >
                                             <MapPin className="w-3 h-3 shrink-0" aria-hidden="true" />
                                             <span>Maps</span>
                                             {typeof place.rating === 'number' && (
-                                              <span className="inline-flex items-center gap-0.5 text-[#6B7280] dark:text-[#8490A0] ml-1">
+                                              <span className="inline-flex items-center gap-0.5 text-[#6B655E] dark:text-[#A39B90] ml-1">
                                                 <Star className="w-2.5 h-2.5 fill-current text-amber-500" aria-hidden="true" />
                                                 {place.rating.toFixed(1)}
                                               </span>
@@ -793,21 +793,21 @@ export function ConciergeThread({
               <div
                 role="status"
                 aria-live="polite"
-                className="bg-white dark:bg-[#14181E] border border-[#E4E7EC] dark:border-[#252B34] rounded-xl p-4 sm:p-6"
+                className="bg-white dark:bg-[#1A1714] border border-[#E8E2D9] dark:border-[#2B2621] rounded-xl p-4 sm:p-6"
               >
-                <div className="flex items-center justify-between gap-2 pb-3 mb-4 border-b border-[#ECEEF2] dark:border-[#232933]">
-                  <span className="font-display text-sm font-medium text-[#111827] dark:text-[#F3F5F8] shrink-0">
+                <div className="flex items-center justify-between gap-2 pb-3 mb-4 border-b border-[#EFEAE2] dark:border-[#2B2621]">
+                  <span className="font-display text-sm font-medium text-[#1C1917] dark:text-[#F5F2EC] shrink-0">
                     Quarter
                   </span>
-                  <span className="text-xs text-[#6B7280] dark:text-[#8490A0] truncate">
+                  <span className="text-xs text-[#6B655E] dark:text-[#A39B90] truncate">
                     Curating weekend recommendations...
                   </span>
                 </div>
                 <div className="space-y-2.5 animate-pulse">
-                  <div className="h-3.5 bg-[#ECEEF2] dark:bg-[#232933] rounded w-3/4" />
-                  <div className="h-3.5 bg-[#ECEEF2] dark:bg-[#232933] rounded w-full" />
-                  <div className="h-3.5 bg-[#ECEEF2] dark:bg-[#232933] rounded w-5/6" />
-                  <div className="h-3.5 bg-[#ECEEF2] dark:bg-[#232933] rounded w-2/3" />
+                  <div className="h-3.5 bg-[#EFEAE2] dark:bg-[#2B2621] rounded w-3/4" />
+                  <div className="h-3.5 bg-[#EFEAE2] dark:bg-[#2B2621] rounded w-full" />
+                  <div className="h-3.5 bg-[#EFEAE2] dark:bg-[#2B2621] rounded w-5/6" />
+                  <div className="h-3.5 bg-[#EFEAE2] dark:bg-[#2B2621] rounded w-2/3" />
                 </div>
               </div>
             )}
@@ -827,7 +827,7 @@ export function ConciergeThread({
                   key={item.label}
                   type="button"
                   onClick={() => onSendMessage(item.prompt)}
-                  className="px-3 py-1.5 min-h-[34px] sm:min-h-[30px] text-xs font-medium text-[#4B5563] dark:text-[#A8B2C1] hover:text-[#111827] dark:hover:text-[#F3F5F8] bg-[#F8FAFC] dark:bg-[#1B2028] hover:bg-[#F3F4F6] dark:hover:bg-[#232933] border border-[#E4E7EC] dark:border-[#272E38] rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#14532D] dark:focus-visible:outline-[#4ADE80]"
+                  className="px-3 py-1.5 min-h-[34px] sm:min-h-[30px] text-xs font-medium text-[#4B5563] dark:text-[#A8B2C1] hover:text-[#1C1917] dark:hover:text-[#F5F2EC] bg-[#F6F2EC] dark:bg-[#241F1B] hover:bg-[#F1EBE3] dark:hover:bg-[#2B2621] border border-[#E8E2D9] dark:border-[#322C26] rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#9A3412] dark:focus-visible:outline-[#FB923C]"
                 >
                   {item.label}
                 </button>
@@ -837,7 +837,7 @@ export function ConciergeThread({
 
           <form
             onSubmit={handleSubmit}
-            className="flex items-end gap-2 bg-[#F8FAFC] dark:bg-[#1B2028] border border-[#D1D5DB] dark:border-[#2C333E] focus-within:border-[#14532D] dark:focus-within:border-[#4ADE80] focus-within:bg-white dark:focus-within:bg-[#1E242D] rounded-xl px-3 sm:px-3.5 py-2 sm:py-2.5 transition-colors"
+            className="flex items-end gap-2 bg-[#F6F2EC] dark:bg-[#241F1B] border border-[#D6CEC3] dark:border-[#3A332C] focus-within:border-[#9A3412] dark:focus-within:border-[#FB923C] focus-within:bg-white dark:focus-within:bg-[#29231E] rounded-xl px-3 sm:px-3.5 py-2 sm:py-2.5 transition-colors"
           >
             <textarea
               ref={textareaRef}
@@ -854,7 +854,7 @@ export function ConciergeThread({
                     ? `Ask about restaurants, parks, or activities in ${brief.neighborhood.trim() || 'your area'}...`
                     : 'Ask a follow-up, swap a spot, or request a nearby park...'
               }
-              className="flex-1 min-w-0 bg-transparent text-base sm:text-sm text-[#111827] dark:text-[#F3F5F8] placeholder:text-[#6B7280] dark:placeholder:text-[#7D8898] resize-none focus:outline-none py-1.5 max-h-[120px] sm:max-h-[140px] leading-relaxed disabled:opacity-70"
+              className="flex-1 min-w-0 bg-transparent text-base sm:text-sm text-[#1C1917] dark:text-[#F5F2EC] placeholder:text-[#6B655E] dark:placeholder:text-[#7D8898] resize-none focus:outline-none py-1.5 max-h-[120px] sm:max-h-[140px] leading-relaxed disabled:opacity-70"
             />
             <Button
               type="submit"
@@ -867,7 +867,7 @@ export function ConciergeThread({
             </Button>
           </form>
 
-          <div className="mt-2 text-[11px] text-[#6B7280] dark:text-[#8490A0] flex items-center justify-between gap-2">
+          <div className="mt-2 text-[11px] text-[#6B655E] dark:text-[#A39B90] flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0 flex-1">
               {rateLimit && (
                 <Badge
@@ -885,7 +885,7 @@ export function ConciergeThread({
                     : `${rateLimit.remaining}/${rateLimit.limit} left this hour`}
                 </Badge>
               )}
-              <span className="hidden md:inline text-[#D1D5DB] dark:text-[#3A4352]" aria-hidden="true">
+              <span className="hidden md:inline text-[#D6CEC3] dark:text-[#3A4352]" aria-hidden="true">
                 ·
               </span>
               <span className="hidden md:block truncate min-w-0">
@@ -895,7 +895,7 @@ export function ConciergeThread({
 
             <div className="flex items-center justify-end gap-2 shrink-0">
               {activeProvider !== 'groq' && (
-                <span className="hidden lg:inline text-[#6B7280] dark:text-[#8490A0] whitespace-nowrap">
+                <span className="hidden lg:inline text-[#6B655E] dark:text-[#A39B90] whitespace-nowrap">
                   Add GROQ_API_KEY in Secrets
                 </span>
               )}

@@ -159,12 +159,12 @@ export function ItineraryPanel({
   return (
     <aside
       aria-label="Weekend itinerary"
-      className={`h-full min-h-0 w-full flex flex-col bg-white dark:bg-[#14181E] lg:border-l border-[#E4E7EC] dark:border-[#252B34] transition-colors duration-200 ${
-        highlighted ? 'lg:ring-1 lg:ring-inset lg:ring-[#14532D]/30 dark:lg:ring-[#4ADE80]/30' : ''
+      className={`h-full min-h-0 w-full flex flex-col bg-white dark:bg-[#1A1714] lg:border-l border-[#E8E2D9] dark:border-[#2B2621] transition-colors duration-200 ${
+        highlighted ? 'lg:ring-1 lg:ring-inset lg:ring-[#9A3412]/30 dark:lg:ring-[#FB923C]/30' : ''
       }`}
     >
       {/* Header */}
-      <div className="shrink-0 px-4 sm:px-6 lg:px-5 py-3.5 sm:py-4 border-b border-[#E4E7EC] dark:border-[#252B34]">
+      <div className="shrink-0 px-4 sm:px-6 lg:px-5 py-3.5 sm:py-4 border-b border-[#E8E2D9] dark:border-[#2B2621]">
         <div className="max-w-2xl mx-auto w-full lg:max-w-none">
           <div className="flex items-baseline justify-between gap-2">
             <h2 className="font-display text-lg font-medium text-foreground">
@@ -215,7 +215,7 @@ export function ItineraryPanel({
           <div
             role="group"
             aria-label="Filter itinerary by day"
-            className="mt-3 grid grid-cols-3 gap-1 p-1 bg-[#F3F4F6] dark:bg-[#1B2028] rounded-md"
+            className="mt-3 grid grid-cols-3 gap-1 p-1 bg-[#F1EBE3] dark:bg-[#241F1B] rounded-md"
           >
             {(['All', 'Saturday', 'Sunday'] as const).map((tab) => {
               const active = dayFilter === tab;
@@ -225,10 +225,10 @@ export function ItineraryPanel({
                   type="button"
                   onClick={() => setDayFilter(tab)}
                   aria-pressed={active}
-                  className={`py-2 lg:py-1.5 px-2 text-xs font-medium rounded transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#14532D] dark:focus-visible:outline-[#4ADE80] ${
+                  className={`py-2 lg:py-1.5 px-2 text-xs font-medium rounded transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#9A3412] dark:focus-visible:outline-[#FB923C] ${
                     active
-                      ? 'bg-white dark:bg-[#262D37] text-[#111827] dark:text-[#F3F5F8] shadow-xs'
-                      : 'text-[#6B7280] dark:text-[#8490A0] hover:text-[#111827] dark:hover:text-[#F3F5F8]'
+                      ? 'bg-white dark:bg-[#302A24] text-[#1C1917] dark:text-[#F5F2EC] shadow-xs'
+                      : 'text-[#6B655E] dark:text-[#A39B90] hover:text-[#1C1917] dark:hover:text-[#F5F2EC]'
                   }`}
                 >
                   {tab}
@@ -245,13 +245,13 @@ export function ItineraryPanel({
               onChange={(e) => setNewStopTitle(e.target.value)}
               placeholder="Pin a place to your plan..."
               aria-label="Add a place to your weekend plan"
-              className="flex-1 min-w-0 px-3 lg:px-2.5 py-2 lg:py-1.5 text-base sm:text-xs text-[#111827] dark:text-[#F3F5F8] placeholder:text-[#9CA3AF] dark:placeholder:text-[#647080] bg-[#F8FAFC] dark:bg-[#1B2028] border border-[#E4E7EC] dark:border-[#2C333E] rounded-md focus:bg-white dark:focus:bg-[#1E242D] focus:border-[#14532D] dark:focus:border-[#4ADE80] focus:outline-none transition-colors"
+              className="flex-1 min-w-0 px-3 lg:px-2.5 py-2 lg:py-1.5 text-base sm:text-xs text-[#1C1917] dark:text-[#F5F2EC] placeholder:text-[#9CA3AF] dark:placeholder:text-[#647080] bg-[#F6F2EC] dark:bg-[#241F1B] border border-[#E8E2D9] dark:border-[#3A332C] rounded-md focus:bg-white dark:focus:bg-[#29231E] focus:border-[#9A3412] dark:focus:border-[#FB923C] focus:outline-none transition-colors"
             />
             <button
               type="submit"
               disabled={!newStopTitle.trim()}
               aria-label="Add stop"
-              className="inline-flex items-center justify-center min-w-[40px] min-h-[40px] lg:min-w-[32px] lg:min-h-[32px] px-2.5 py-1.5 text-xs font-medium text-white bg-[#14532D] hover:bg-[#166534] dark:bg-[#1E6F43] dark:hover:bg-[#23824F] disabled:bg-[#E4E7EC] dark:disabled:bg-[#232933] disabled:text-[#9CA3AF] dark:disabled:text-[#647080] rounded-md transition-colors shrink-0 cursor-pointer disabled:cursor-not-allowed"
+              className="inline-flex items-center justify-center min-w-[40px] min-h-[40px] lg:min-w-[32px] lg:min-h-[32px] px-2.5 py-1.5 text-xs font-medium text-white bg-[#9A3412] hover:bg-[#7C2D12] dark:bg-[#C2410C] dark:hover:bg-[#EA580C] disabled:bg-[#E8E2D9] dark:disabled:bg-[#2B2621] disabled:text-[#9CA3AF] dark:disabled:text-[#647080] rounded-md transition-colors shrink-0 cursor-pointer disabled:cursor-not-allowed"
             >
               <Plus className="w-4 h-4 lg:w-3.5 lg:h-3.5" aria-hidden="true" />
             </button>
@@ -264,14 +264,14 @@ export function ItineraryPanel({
         <div className="max-w-2xl mx-auto w-full lg:max-w-none">
           {items.length === 0 ? (
             <div className="py-8 sm:py-10 text-left space-y-4">
-              <div className="w-9 h-9 rounded-lg bg-[#F5F6F7] dark:bg-[#1B2028] border border-[#E4E7EC] dark:border-[#272E38] flex items-center justify-center text-[#14532D] dark:text-[#6EE7B7]">
+              <div className="w-9 h-9 rounded-lg bg-[#FBF9F5] dark:bg-[#241F1B] border border-[#E8E2D9] dark:border-[#322C26] flex items-center justify-center text-[#9A3412] dark:text-[#FDBA74]">
                 <Calendar className="w-4 h-4" aria-hidden="true" />
               </div>
               <div>
-                <h3 className="font-display text-base font-medium text-[#111827] dark:text-[#F3F5F8]">
+                <h3 className="font-display text-base font-medium text-[#1C1917] dark:text-[#F5F2EC]">
                   No stops pinned yet
                 </h3>
-                <p className="mt-1.5 text-xs text-[#6B7280] dark:text-[#8490A0] leading-relaxed">
+                <p className="mt-1.5 text-xs text-[#6B655E] dark:text-[#A39B90] leading-relaxed">
                   Ask the concierge for restaurants, parks, or neighborhood walks, then pin your favorites above to build your Saturday and Sunday schedule.
                 </p>
               </div>
@@ -286,7 +286,7 @@ export function ItineraryPanel({
               </Button>
             </div>
           ) : visibleItems.length === 0 ? (
-            <div className="py-8 text-xs text-[#6B7280] dark:text-[#8490A0]">
+            <div className="py-8 text-xs text-[#6B655E] dark:text-[#A39B90]">
               No stops assigned to {dayFilter} yet. Switch a saved stop’s day below or ask Quarter for {dayFilter} ideas.
             </div>
           ) : viewMode === 'map' ? (
@@ -338,7 +338,7 @@ export function ItineraryPanel({
                     draggedId === item.id ? 'opacity-45' : ''
                   } ${
                     dragOverId === item.id && draggedId !== item.id
-                      ? 'ring-1 ring-[#14532D] dark:ring-[#6EE7B7] rounded-lg px-2 bg-[#F0FDF4]/50 dark:bg-[#14532D]/15'
+                      ? 'ring-1 ring-[#9A3412] dark:ring-[#FDBA74] rounded-lg px-2 bg-[#FFF3ED]/50 dark:bg-[#9A3412]/15'
                       : ''
                   }`}
                 >
@@ -351,18 +351,18 @@ export function ItineraryPanel({
                       >
                         <GripVertical className="w-3.5 h-3.5" />
                       </span>
-                      <span className="font-mono text-[11px] tabular-nums text-[#6B7280] dark:text-[#8490A0] shrink-0">
+                      <span className="font-mono text-[11px] tabular-nums text-[#6B655E] dark:text-[#A39B90] shrink-0">
                         {String(idx + 1).padStart(2, '0')}
                       </span>
                       <a
                         href={item.uri}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-sm font-medium text-[#111827] dark:text-[#F3F5F8] hover:text-[#14532D] dark:hover:text-[#6EE7B7] transition-colors inline-flex items-center gap-1 group leading-snug min-w-0"
+                        className="text-sm font-medium text-[#1C1917] dark:text-[#F5F2EC] hover:text-[#9A3412] dark:hover:text-[#FDBA74] transition-colors inline-flex items-center gap-1 group leading-snug min-w-0"
                       >
                         <span className="break-words">{item.title}</span>
                         <ArrowUpRight
-                          className="w-3.5 h-3.5 text-[#6B7280] dark:text-[#8490A0] group-hover:text-[#14532D] dark:group-hover:text-[#6EE7B7] shrink-0"
+                          className="w-3.5 h-3.5 text-[#6B655E] dark:text-[#A39B90] group-hover:text-[#9A3412] dark:group-hover:text-[#FDBA74] shrink-0"
                           aria-hidden="true"
                         />
                       </a>
@@ -374,7 +374,7 @@ export function ItineraryPanel({
                         onClick={() => onMoveItem(item.id, 'up')}
                         disabled={idx === 0}
                         aria-label={`Move ${item.title} up`}
-                        className="inline-flex items-center justify-center min-w-[34px] min-h-[34px] lg:min-w-[26px] lg:min-h-[26px] text-[#6B7280] dark:text-[#8490A0] hover:text-[#111827] dark:hover:text-[#F3F5F8] disabled:opacity-30 rounded cursor-pointer disabled:cursor-not-allowed"
+                        className="inline-flex items-center justify-center min-w-[34px] min-h-[34px] lg:min-w-[26px] lg:min-h-[26px] text-[#6B655E] dark:text-[#A39B90] hover:text-[#1C1917] dark:hover:text-[#F5F2EC] disabled:opacity-30 rounded cursor-pointer disabled:cursor-not-allowed"
                       >
                         <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
@@ -383,7 +383,7 @@ export function ItineraryPanel({
                         onClick={() => onMoveItem(item.id, 'down')}
                         disabled={idx === visibleItems.length - 1}
                         aria-label={`Move ${item.title} down`}
-                        className="inline-flex items-center justify-center min-w-[34px] min-h-[34px] lg:min-w-[26px] lg:min-h-[26px] text-[#6B7280] dark:text-[#8490A0] hover:text-[#111827] dark:hover:text-[#F3F5F8] disabled:opacity-30 rounded cursor-pointer disabled:cursor-not-allowed"
+                        className="inline-flex items-center justify-center min-w-[34px] min-h-[34px] lg:min-w-[26px] lg:min-h-[26px] text-[#6B655E] dark:text-[#A39B90] hover:text-[#1C1917] dark:hover:text-[#F5F2EC] disabled:opacity-30 rounded cursor-pointer disabled:cursor-not-allowed"
                       >
                         <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
@@ -391,7 +391,7 @@ export function ItineraryPanel({
                         type="button"
                         onClick={() => onRemoveItem(item.id)}
                         aria-label={`Remove ${item.title} from weekend plan`}
-                        className="inline-flex items-center justify-center min-w-[34px] min-h-[34px] lg:min-w-[26px] lg:min-h-[26px] text-[#6B7280] dark:text-[#8490A0] hover:text-[#B91C1C] dark:hover:text-[#F87171] rounded cursor-pointer"
+                        className="inline-flex items-center justify-center min-w-[34px] min-h-[34px] lg:min-w-[26px] lg:min-h-[26px] text-[#6B655E] dark:text-[#A39B90] hover:text-[#B91C1C] dark:hover:text-[#F87171] rounded cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
@@ -406,7 +406,7 @@ export function ItineraryPanel({
                       onChange={(e) =>
                         onUpdateItem(item.id, { day: e.target.value as PlanDay })
                       }
-                      className="min-h-[34px] lg:min-h-[28px] text-sm sm:text-xs text-[#374151] dark:text-[#D4DCE7] bg-[#F8FAFC] dark:bg-[#1B2028] border border-[#E4E7EC] dark:border-[#2C333E] rounded px-2 py-1 focus:border-[#14532D] dark:focus:border-[#4ADE80] focus:outline-none cursor-pointer"
+                      className="min-h-[34px] lg:min-h-[28px] text-sm sm:text-xs text-[#374151] dark:text-[#D4DCE7] bg-[#F6F2EC] dark:bg-[#241F1B] border border-[#E8E2D9] dark:border-[#3A332C] rounded px-2 py-1 focus:border-[#9A3412] dark:focus:border-[#FB923C] focus:outline-none cursor-pointer"
                     >
                       {DAYS.map((d) => (
                         <option key={d} value={d}>
@@ -421,7 +421,7 @@ export function ItineraryPanel({
                       onChange={(e) =>
                         onUpdateItem(item.id, { slot: e.target.value as PlanSlot })
                       }
-                      className="min-h-[34px] lg:min-h-[28px] text-sm sm:text-xs text-[#374151] dark:text-[#D4DCE7] bg-[#F8FAFC] dark:bg-[#1B2028] border border-[#E4E7EC] dark:border-[#2C333E] rounded px-2 py-1 focus:border-[#14532D] dark:focus:border-[#4ADE80] focus:outline-none cursor-pointer"
+                      className="min-h-[34px] lg:min-h-[28px] text-sm sm:text-xs text-[#374151] dark:text-[#D4DCE7] bg-[#F6F2EC] dark:bg-[#241F1B] border border-[#E8E2D9] dark:border-[#3A332C] rounded px-2 py-1 focus:border-[#9A3412] dark:focus:border-[#FB923C] focus:outline-none cursor-pointer"
                     >
                       {SLOTS.map((s) => (
                         <option key={s} value={s}>
@@ -430,8 +430,8 @@ export function ItineraryPanel({
                       ))}
                     </select>
 
-                    <div className="inline-flex items-center bg-[#F8FAFC] dark:bg-[#1B2028] border border-[#E4E7EC] dark:border-[#2C333E] rounded px-2 py-1 min-h-[34px] lg:min-h-[28px] focus-within:border-[#14532D] dark:focus-within:border-[#4ADE80]">
-                      <span className="text-xs text-[#6B7280] dark:text-[#8490A0] mr-1">₹</span>
+                    <div className="inline-flex items-center bg-[#F6F2EC] dark:bg-[#241F1B] border border-[#E8E2D9] dark:border-[#3A332C] rounded px-2 py-1 min-h-[34px] lg:min-h-[28px] focus-within:border-[#9A3412] dark:focus-within:border-[#FB923C]">
+                      <span className="text-xs text-[#6B655E] dark:text-[#A39B90] mr-1">₹</span>
                       <input
                         type="number"
                         min={0}
@@ -459,7 +459,7 @@ export function ItineraryPanel({
                       onChange={(e) => onUpdateItem(item.id, { note: e.target.value })}
                       placeholder="Add a note (e.g. book patio for 7 PM)..."
                       aria-label={`Note for ${item.title}`}
-                      className="w-full text-sm sm:text-xs text-[#4B5563] dark:text-[#A8B2C1] placeholder:text-[#9CA3AF] dark:placeholder:text-[#647080] bg-transparent border-b border-transparent hover:border-[#E4E7EC] dark:hover:border-[#2C333E] focus:border-[#14532D] dark:focus:border-[#4ADE80] focus:outline-none py-1.5 lg:py-1 transition-colors"
+                      className="w-full text-sm sm:text-xs text-[#4B5563] dark:text-[#A8B2C1] placeholder:text-[#9CA3AF] dark:placeholder:text-[#647080] bg-transparent border-b border-transparent hover:border-[#E8E2D9] dark:hover:border-[#3A332C] focus:border-[#9A3412] dark:focus:border-[#FB923C] focus:outline-none py-1.5 lg:py-1 transition-colors"
                     />
                   </div>
                 </li>
@@ -471,7 +471,7 @@ export function ItineraryPanel({
 
       {/* Action Footer */}
       {items.length > 0 && (
-        <div className="shrink-0 px-4 sm:px-6 lg:px-5 py-3.5 border-t border-[#E4E7EC] dark:border-[#252B34] bg-[#FAFAFB] dark:bg-[#11151B]">
+        <div className="shrink-0 px-4 sm:px-6 lg:px-5 py-3.5 border-t border-[#E8E2D9] dark:border-[#2B2621] bg-[#F7F3ED] dark:bg-[#161310]">
           <div className="max-w-2xl mx-auto w-full lg:max-w-none space-y-2.5">
             {(() => {
               const perPersonTotal = visibleItems.reduce(
@@ -504,7 +504,7 @@ export function ItineraryPanel({
                   type="button"
                   disabled={isLoading}
                   onClick={onOptimizePlan}
-                  className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 lg:py-2 min-h-[42px] lg:min-h-[38px] text-xs font-medium text-white bg-[#14532D] hover:bg-[#166534] dark:bg-[#1E6F43] dark:hover:bg-[#23824F] disabled:bg-[#E4E7EC] dark:disabled:bg-[#232933] disabled:text-[#6B7280] dark:disabled:text-[#647080] rounded-md transition-colors whitespace-nowrap cursor-pointer"
+                  className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 lg:py-2 min-h-[42px] lg:min-h-[38px] text-xs font-medium text-white bg-[#9A3412] hover:bg-[#7C2D12] dark:bg-[#C2410C] dark:hover:bg-[#EA580C] disabled:bg-[#E8E2D9] dark:disabled:bg-[#2B2621] disabled:text-[#6B655E] dark:disabled:text-[#647080] rounded-md transition-colors whitespace-nowrap cursor-pointer"
                 >
                   <Route className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Optimize route & timing</span>
@@ -518,7 +518,7 @@ export function ItineraryPanel({
                       href={routeUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[36px] text-xs font-medium text-[#14532D] dark:text-[#6EE7B7] bg-[#F0FDF4] dark:bg-[#14532D]/25 hover:bg-[#DCFCE7] dark:hover:bg-[#14532D]/40 border border-[#14532D]/25 dark:border-[#4ADE80]/30 rounded-md transition-colors whitespace-nowrap"
+                      className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[36px] text-xs font-medium text-[#9A3412] dark:text-[#FDBA74] bg-[#FFF3ED] dark:bg-[#9A3412]/25 hover:bg-[#FFEDD5] dark:hover:bg-[#9A3412]/40 border border-[#9A3412]/25 dark:border-[#FB923C]/30 rounded-md transition-colors whitespace-nowrap"
                     >
                       <Navigation className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Open route in Google Maps</span>
@@ -533,16 +533,16 @@ export function ItineraryPanel({
               <button
                 type="button"
                 onClick={handleCopyPlan}
-                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[40px] lg:min-h-[36px] text-xs font-medium text-[#111827] dark:text-[#E5E9F0] bg-white dark:bg-[#1B2028] hover:bg-[#F3F4F6] dark:hover:bg-[#242B35] border border-[#D1D5DB] dark:border-[#2C333E] rounded-md transition-colors whitespace-nowrap cursor-pointer"
+                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[40px] lg:min-h-[36px] text-xs font-medium text-[#1C1917] dark:text-[#E5E9F0] bg-white dark:bg-[#241F1B] hover:bg-[#F1EBE3] dark:hover:bg-[#242B35] border border-[#D6CEC3] dark:border-[#3A332C] rounded-md transition-colors whitespace-nowrap cursor-pointer"
               >
                 {copied ? (
                   <>
-                    <Check className="w-3.5 h-3.5 text-[#14532D] dark:text-[#6EE7B7]" aria-hidden="true" />
+                    <Check className="w-3.5 h-3.5 text-[#9A3412] dark:text-[#FDBA74]" aria-hidden="true" />
                     <span>Copied</span>
                   </>
                 ) : (
                   <>
-                    <Copy className="w-3.5 h-3.5 text-[#6B7280] dark:text-[#8490A0]" aria-hidden="true" />
+                    <Copy className="w-3.5 h-3.5 text-[#6B655E] dark:text-[#A39B90]" aria-hidden="true" />
                     <span>Copy</span>
                   </>
                 )}
@@ -555,12 +555,12 @@ export function ItineraryPanel({
                   setSharing(true);
                   void onSharePlan().finally(() => setSharing(false));
                 }}
-                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[40px] lg:min-h-[36px] text-xs font-medium text-[#111827] dark:text-[#E5E9F0] bg-white dark:bg-[#1B2028] hover:bg-[#F3F4F6] dark:hover:bg-[#242B35] border border-[#D1D5DB] dark:border-[#2C333E] rounded-md transition-colors whitespace-nowrap cursor-pointer disabled:opacity-60"
+                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[40px] lg:min-h-[36px] text-xs font-medium text-[#1C1917] dark:text-[#E5E9F0] bg-white dark:bg-[#241F1B] hover:bg-[#F1EBE3] dark:hover:bg-[#242B35] border border-[#D6CEC3] dark:border-[#3A332C] rounded-md transition-colors whitespace-nowrap cursor-pointer disabled:opacity-60"
               >
                 {sharing ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
                 ) : (
-                  <Share2 className="w-3.5 h-3.5 text-[#6B7280] dark:text-[#8490A0]" aria-hidden="true" />
+                  <Share2 className="w-3.5 h-3.5 text-[#6B655E] dark:text-[#A39B90]" aria-hidden="true" />
                 )}
                 <span>Share</span>
               </button>
@@ -568,7 +568,7 @@ export function ItineraryPanel({
               <button
                 type="button"
                 onClick={onClearPlan}
-                className="px-2.5 py-2 min-h-[40px] lg:min-h-[36px] text-xs font-medium text-[#6B7280] dark:text-[#8490A0] hover:text-[#B91C1C] dark:hover:text-[#F87171] transition-colors whitespace-nowrap cursor-pointer"
+                className="px-2.5 py-2 min-h-[40px] lg:min-h-[36px] text-xs font-medium text-[#6B655E] dark:text-[#A39B90] hover:text-[#B91C1C] dark:hover:text-[#F87171] transition-colors whitespace-nowrap cursor-pointer"
               >
                 Clear
               </button>

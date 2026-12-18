@@ -121,7 +121,7 @@ export function ItineraryMap({
 
         const icon = L.divIcon({
           className: 'quarter-map-pin',
-          html: `<div style="width:26px;height:26px;border-radius:9999px;background:#14532D;color:#ffffff;border:2px solid #ffffff;box-shadow:0 2px 8px rgba(0,0,0,0.28);display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;">${String(stop.order).padStart(2, '0')}</div>`,
+          html: `<div style="width:26px;height:26px;border-radius:9999px;background:#9A3412;color:#ffffff;border:2px solid #ffffff;box-shadow:0 2px 8px rgba(0,0,0,0.28);display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;">${String(stop.order).padStart(2, '0')}</div>`,
           iconSize: [26, 26],
           iconAnchor: [13, 13],
         });
@@ -134,17 +134,17 @@ export function ItineraryMap({
           .addTo(map)
           .bindPopup(
             `<div style="min-width:150px;font-family:'Plus Jakarta Sans',sans-serif;">
-              <div style="font-weight:600;font-size:13px;color:#111827;">${escapeHtml(stop.item.title)}</div>
-              <div style="font-size:11px;color:#6B7280;margin-top:2px;">${escapeHtml(stop.item.day)} · ${escapeHtml(stop.item.slot)}</div>
+              <div style="font-weight:600;font-size:13px;color:#1C1917;">${escapeHtml(stop.item.title)}</div>
+              <div style="font-size:11px;color:#6B655E;margin-top:2px;">${escapeHtml(stop.item.day)} · ${escapeHtml(stop.item.slot)}</div>
               ${noteHtml}
-              <a href="${escapeHtml(stop.item.uri)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:6px;font-size:11px;font-weight:600;color:#14532D;text-decoration:underline;">Open in Google Maps</a>
+              <a href="${escapeHtml(stop.item.uri)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:6px;font-size:11px;font-weight:600;color:#9A3412;text-decoration:underline;">Open in Google Maps</a>
             </div>`
           );
       }
 
       if (latLngs.length >= 2) {
         L.polyline(latLngs, {
-          color: theme === 'dark' ? '#6EE7B7' : '#14532D',
+          color: theme === 'dark' ? '#FDBA74' : '#9A3412',
           weight: 2.5,
           opacity: 0.75,
           dashArray: '6 6',
@@ -170,14 +170,14 @@ export function ItineraryMap({
         <div ref={containerRef} className="w-full h-full z-0" />
         {loadingCoords && (
           <div className="absolute top-2.5 right-2.5 z-10 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-card/90 backdrop-blur-xs border border-border text-[11px] text-foreground shadow-xs">
-            <Loader2 className="w-3 h-3 animate-spin text-[#14532D] dark:text-[#6EE7B7]" aria-hidden="true" />
+            <Loader2 className="w-3 h-3 animate-spin text-[#9A3412] dark:text-[#FDBA74]" aria-hidden="true" />
             <span>Locating stops…</span>
           </div>
         )}
       </div>
 
       <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-        <MapPin className="w-3 h-3 text-[#14532D] dark:text-[#6EE7B7] shrink-0" aria-hidden="true" />
+        <MapPin className="w-3 h-3 text-[#9A3412] dark:text-[#FDBA74] shrink-0" aria-hidden="true" />
         <span>
           Showing {plottedStops.length} of {items.length} pinned{' '}
           {items.length === 1 ? 'stop' : 'stops'} on the map.

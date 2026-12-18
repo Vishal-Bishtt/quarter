@@ -100,7 +100,7 @@ export function SharedPlanView({ shareId }: SharedPlanViewProps) {
     return (
       <div className="min-h-dvh flex items-center justify-center bg-background text-muted-foreground">
         <div className="flex items-center gap-2 text-sm">
-          <Loader2 className="w-4 h-4 animate-spin text-[#14532D] dark:text-[#6EE7B7]" aria-hidden="true" />
+          <Loader2 className="w-4 h-4 animate-spin text-[#9A3412] dark:text-[#FDBA74]" aria-hidden="true" />
           <span>Loading shared weekend plan…</span>
         </div>
       </div>
@@ -162,7 +162,7 @@ export function SharedPlanView({ shareId }: SharedPlanViewProps) {
               {plan.title}
             </h1>
             <p className="mt-1.5 text-sm text-muted-foreground flex items-center gap-1.5">
-              <MapPin className="w-3.5 h-3.5 text-[#14532D] dark:text-[#6EE7B7]" aria-hidden="true" />
+              <MapPin className="w-3.5 h-3.5 text-[#9A3412] dark:text-[#FDBA74]" aria-hidden="true" />
               <span>
                 {plan.neighborhood || 'Local neighborhood'} · Curated by {plan.authorName}
               </span>
@@ -175,7 +175,7 @@ export function SharedPlanView({ shareId }: SharedPlanViewProps) {
                 href={routeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-medium bg-primary text-primary-foreground hover:bg-[#166534] dark:hover:bg-[#23824F] transition-colors"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-medium bg-primary text-primary-foreground hover:bg-[#7C2D12] dark:hover:bg-[#EA580C] transition-colors"
               >
                 <Navigation className="w-4 h-4" aria-hidden="true" />
                 <span>Open Full Route in Google Maps</span>
@@ -210,7 +210,7 @@ export function SharedPlanView({ shareId }: SharedPlanViewProps) {
                       <li key={stop.id} className="py-3.5 first:pt-0 last:pb-0 space-y-1.5">
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
-                            <span className="text-[11px] font-mono uppercase tracking-wider text-[#14532D] dark:text-[#6EE7B7]">
+                            <span className="text-[11px] font-mono uppercase tracking-wider text-[#9A3412] dark:text-[#FDBA74]">
                               {String(idx + 1).padStart(2, '0')} · {stop.slot}
                             </span>
                             <h3 className="text-sm font-medium text-foreground mt-0.5">
@@ -221,7 +221,7 @@ export function SharedPlanView({ shareId }: SharedPlanViewProps) {
                             href={stop.uri}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-xs font-medium text-[#14532D] dark:text-[#6EE7B7] hover:underline shrink-0"
+                            className="inline-flex items-center gap-1 text-xs font-medium text-[#9A3412] dark:text-[#FDBA74] hover:underline shrink-0"
                           >
                             <span>Maps</span>
                             <ArrowUpRight className="w-3 h-3" aria-hidden="true" />

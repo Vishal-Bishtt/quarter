@@ -894,7 +894,7 @@ export default function App() {
       {!authReady ? (
         <div className="min-h-dvh w-full flex items-center justify-center bg-background text-muted-foreground">
           <div className="flex items-center gap-2.5 text-sm">
-            <Loader2 className="w-4 h-4 animate-spin text-[#14532D] dark:text-[#6EE7B7]" aria-hidden="true" />
+            <Loader2 className="w-4 h-4 animate-spin text-[#9A3412] dark:text-[#FDBA74]" aria-hidden="true" />
             <span>Preparing Quarter…</span>
           </div>
         </div>
@@ -958,8 +958,8 @@ export default function App() {
 
           {workspaceLoading ? (
             <div className="flex-1 min-h-0 flex items-center justify-center">
-              <div className="flex items-center gap-2.5 text-sm text-[#6B7280] dark:text-[#8490A0]">
-                <Loader2 className="w-4 h-4 animate-spin text-[#14532D] dark:text-[#6EE7B7]" aria-hidden="true" />
+              <div className="flex items-center gap-2.5 text-sm text-[#6B655E] dark:text-[#A39B90]">
+                <Loader2 className="w-4 h-4 animate-spin text-[#9A3412] dark:text-[#FDBA74]" aria-hidden="true" />
                 <span>Loading your recent chats and weekend brief…</span>
               </div>
             </div>

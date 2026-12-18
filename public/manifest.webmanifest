@@ -4,8 +4,8 @@
   "description": "Conversational local weekend concierge for restaurants, parks, and Saturday–Sunday itineraries.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0B0E12",
-  "theme_color": "#14532D",
+  "background_color": "#12100E",
+  "theme_color": "#9A3412",
   "icons": [
     {
       "src": "/favicon.svg",

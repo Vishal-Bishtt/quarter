@@ -19,10 +19,10 @@ export function GroundedPlaceList({
   }
 
   return (
-    <div className="mt-5 pt-4 border-t border-[#E4E7EC] dark:border-[#252B34]">
+    <div className="mt-5 pt-4 border-t border-[#E8E2D9] dark:border-[#2B2621]">
       <div className="flex items-center justify-between gap-4 mb-3">
-        <p className="text-xs text-[#6B7280] dark:text-[#8490A0]">
-          <span className="font-medium text-[#111827] dark:text-[#F3F5F8]">
+        <p className="text-xs text-[#6B655E] dark:text-[#A39B90]">
+          <span className="font-medium text-[#1C1917] dark:text-[#F5F2EC]">
             Google Maps sources
           </span>
           <span className="mx-1.5" aria-hidden="true">
@@ -34,7 +34,7 @@ export function GroundedPlaceList({
         </p>
       </div>
 
-      <ul className="divide-y divide-[#ECEEF2] dark:divide-[#232933] border-t border-b border-[#ECEEF2] dark:border-[#232933]">
+      <ul className="divide-y divide-[#EFEAE2] dark:divide-[#2B2621] border-t border-b border-[#EFEAE2] dark:border-[#2B2621]">
         {places.map((place, index) => {
           const isSaved =
             savedPlaceIds.has(place.uri) ||
@@ -44,18 +44,18 @@ export function GroundedPlaceList({
             <li key={place.id} className="py-3 flex flex-col gap-2">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                 <div className="min-w-0 flex items-baseline gap-2.5 flex-1">
-                  <span className="font-mono text-[11px] tabular-nums text-[#6B7280] dark:text-[#8490A0] shrink-0">
+                  <span className="font-mono text-[11px] tabular-nums text-[#6B655E] dark:text-[#A39B90] shrink-0">
                     {String(index + 1).padStart(2, '0')}
                   </span>
                   <a
                     href={place.uri}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-sm font-medium text-[#111827] dark:text-[#F3F5F8] hover:text-[#14532D] dark:hover:text-[#6EE7B7] transition-colors inline-flex items-center gap-1 group min-w-0"
+                    className="text-sm font-medium text-[#1C1917] dark:text-[#F5F2EC] hover:text-[#9A3412] dark:hover:text-[#FDBA74] transition-colors inline-flex items-center gap-1 group min-w-0"
                   >
                     <span className="break-words sm:truncate">{place.title}</span>
                     <ArrowUpRight
-                      className="w-3.5 h-3.5 text-[#6B7280] dark:text-[#8490A0] group-hover:text-[#14532D] dark:group-hover:text-[#6EE7B7] shrink-0 transition-transform duration-150 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                      className="w-3.5 h-3.5 text-[#6B655E] dark:text-[#A39B90] group-hover:text-[#9A3412] dark:group-hover:text-[#FDBA74] shrink-0 transition-transform duration-150 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
                       aria-hidden="true"
                     />
                   </a>
@@ -66,7 +66,7 @@ export function GroundedPlaceList({
                     href={place.uri}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[34px] sm:min-h-[30px] text-xs font-medium text-[#4B5563] dark:text-[#A8B2C1] hover:text-[#111827] dark:hover:text-[#F3F5F8] border border-[#E4E7EC] dark:border-[#272E38] hover:border-[#D1D5DB] dark:hover:border-[#3A4352] bg-white dark:bg-[#1B2028] rounded-md transition-colors whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[34px] sm:min-h-[30px] text-xs font-medium text-[#4B5563] dark:text-[#A8B2C1] hover:text-[#1C1917] dark:hover:text-[#F5F2EC] border border-[#E8E2D9] dark:border-[#322C26] hover:border-[#D6CEC3] dark:hover:border-[#3A4352] bg-white dark:bg-[#241F1B] rounded-md transition-colors whitespace-nowrap shrink-0"
                   >
                     <span>Maps</span>
                     <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
@@ -75,7 +75,7 @@ export function GroundedPlaceList({
                   <button
                     type="button"
                     onClick={() => onAskAboutPlace(place)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[34px] sm:min-h-[30px] text-xs font-medium text-[#4B5563] dark:text-[#A8B2C1] hover:text-[#111827] dark:hover:text-[#F3F5F8] border border-[#E4E7EC] dark:border-[#272E38] hover:border-[#D1D5DB] dark:hover:border-[#3A4352] bg-white dark:bg-[#1B2028] rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#14532D] dark:focus-visible:outline-[#4ADE80]"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[34px] sm:min-h-[30px] text-xs font-medium text-[#4B5563] dark:text-[#A8B2C1] hover:text-[#1C1917] dark:hover:text-[#F5F2EC] border border-[#E8E2D9] dark:border-[#322C26] hover:border-[#D6CEC3] dark:hover:border-[#3A4352] bg-white dark:bg-[#241F1B] rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#9A3412] dark:focus-visible:outline-[#FB923C]"
                   >
                     <MessageSquarePlus className="w-3 h-3" aria-hidden="true" />
                     <span>Ask details</span>
@@ -84,10 +84,10 @@ export function GroundedPlaceList({
                   <button
                     type="button"
                     onClick={() => onToggleSave(place)}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[34px] sm:min-h-[30px] text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#14532D] dark:focus-visible:outline-[#4ADE80] ${
+                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[34px] sm:min-h-[30px] text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#9A3412] dark:focus-visible:outline-[#FB923C] ${
                       isSaved
-                        ? 'bg-[#F0FDF4] dark:bg-[#14532D]/30 border-[#14532D]/40 dark:border-[#4ADE80]/40 text-[#14532D] dark:text-[#6EE7B7]'
-                        : 'bg-[#14532D] dark:bg-[#1E6F43] border-[#14532D] dark:border-[#1E6F43] text-white hover:bg-[#166534] dark:hover:bg-[#23824F]'
+                        ? 'bg-[#FFF3ED] dark:bg-[#9A3412]/30 border-[#9A3412]/40 dark:border-[#FB923C]/40 text-[#9A3412] dark:text-[#FDBA74]'
+                        : 'bg-[#9A3412] dark:bg-[#C2410C] border-[#9A3412] dark:border-[#C2410C] text-white hover:bg-[#7C2D12] dark:hover:bg-[#EA580C]'
                     }`}
                   >
                     {isSaved ? (
@@ -114,7 +114,7 @@ export function GroundedPlaceList({
                     >
                       <span className="italic">“{snippet.text}”</span>
                       {snippet.author && (
-                        <span className="text-[#6B7280] dark:text-[#8490A0]">
+                        <span className="text-[#6B655E] dark:text-[#A39B90]">
                           {' '}
                           — {snippet.author}
                         </span>
@@ -131,7 +131,7 @@ export function GroundedPlaceList({
                             href={snippet.uri}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-[#14532D] dark:text-[#6EE7B7] underline underline-offset-2 hover:text-[#166534] dark:hover:text-[#A7F3D0]"
+                            className="text-[#9A3412] dark:text-[#FDBA74] underline underline-offset-2 hover:text-[#7C2D12] dark:hover:text-[#FED7AA]"
                           >
                             Read review
                           </a>
