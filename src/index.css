@@ -2,49 +2,49 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #FBF9F5;
-  --foreground: #1C1917;
+  --background: #F4F5F3;
+  --foreground: #121614;
   --card: #FFFFFF;
-  --card-foreground: #1C1917;
-  --primary: #9A3412;
+  --card-foreground: #121614;
+  --primary: #14532D;
   --primary-foreground: #FFFFFF;
-  --secondary: #F3EEE7;
-  --secondary-foreground: #292524;
-  --muted: #EBE4DA;
-  --muted-foreground: #6B655E;
-  --accent: #FFF3ED;
-  --accent-foreground: #9A3412;
+  --secondary: #ECEEEB;
+  --secondary-foreground: #1F2421;
+  --muted: #E4E7E2;
+  --muted-foreground: #5E6661;
+  --accent: #EAF5EE;
+  --accent-foreground: #14532D;
   --destructive: #B91C1C;
   --destructive-foreground: #FFFFFF;
-  --border: #E8E2D9;
-  --input: #D6CEC3;
-  --ring: #C2410C;
+  --border: #E2E5E0;
+  --input: #CFD4CC;
+  --ring: #14532D;
 }
 
 .dark {
-  --background: #12100E;
-  --foreground: #F5F2EC;
-  --card: #1A1714;
-  --card-foreground: #F5F2EC;
-  --primary: #C2410C;
+  --background: #0B0E11;
+  --foreground: #F2F5F7;
+  --card: #12161B;
+  --card-foreground: #F2F5F7;
+  --primary: #1E6F43;
   --primary-foreground: #FFFFFF;
-  --secondary: #241F1B;
-  --secondary-foreground: #E7E2D9;
-  --muted: #241F1B;
-  --muted-foreground: #A39B90;
-  --accent: #2A1912;
-  --accent-foreground: #FDBA74;
+  --secondary: #1A2027;
+  --secondary-foreground: #E5E9F0;
+  --muted: #1A2027;
+  --muted-foreground: #8A94A3;
+  --accent: #11261B;
+  --accent-foreground: #6EE7B7;
   --destructive: #EF4444;
   --destructive-foreground: #FFFFFF;
-  --border: #2B2621;
-  --input: #3A332C;
-  --ring: #FB923C;
+  --border: #222932;
+  --input: #2E3743;
+  --ring: #4ADE80;
 }
 
 @theme inline {
-  --font-serif: "Instrument Serif", Georgia, Cambria, serif;
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-serif: "Newsreader", Georgia, Cambria, serif;
+  --font-sans: "Manrope", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, monospace;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -99,13 +99,13 @@
 .concierge-prose {
   font-size: 0.9375rem;
   line-height: 1.68;
-  color: #292524;
+  color: #1F2421;
   overflow-wrap: anywhere;
   word-break: break-word;
 }
 
 .dark .concierge-prose {
-  color: #E7E2D9;
+  color: #D8DFE6;
   letter-spacing: 0.005em;
 }
 
@@ -229,24 +229,24 @@
 }
 
 .concierge-prose a {
-  color: #9A3412;
+  color: #14532D;
   text-decoration: underline;
   text-underline-offset: 2px;
-  text-decoration-color: rgba(154, 52, 18, 0.35);
+  text-decoration-color: rgba(20, 83, 45, 0.35);
   transition: text-decoration-color 150ms ease;
 }
 
 .concierge-prose a:hover {
-  text-decoration-color: #9A3412;
+  text-decoration-color: #14532D;
 }
 
 .dark .concierge-prose a {
-  color: #FDBA74;
-  text-decoration-color: rgba(253, 186, 116, 0.35);
+  color: #6EE7B7;
+  text-decoration-color: rgba(110, 231, 183, 0.35);
 }
 
 .dark .concierge-prose a:hover {
-  text-decoration-color: #FDBA74;
+  text-decoration-color: #6EE7B7;
 }
 
 .concierge-prose hr {

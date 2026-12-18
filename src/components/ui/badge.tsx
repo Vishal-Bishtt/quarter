@@ -11,7 +11,7 @@ const badgeVariants = cva(
         secondary: 'bg-secondary text-secondary-foreground border border-border',
         outline: 'border border-border text-muted-foreground',
         accent:
-          'bg-accent text-accent-foreground border border-[#9A3412]/20 dark:border-[#FB923C]/25',
+          'bg-accent text-accent-foreground border border-[#14532D]/20 dark:border-[#4ADE80]/25',
       },
     },
     defaultVariants: {

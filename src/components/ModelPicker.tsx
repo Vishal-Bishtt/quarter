@@ -104,15 +104,15 @@ export function ModelPicker({
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={`Select Groq model, currently ${activeOption.label}`}
-        className={`inline-flex items-center gap-1.5 sm:gap-2 px-2.5 py-1.5 min-h-[36px] sm:min-h-[32px] text-xs font-medium rounded-lg border transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9A3412] dark:focus-visible:outline-[#FB923C] ${
+        className={`inline-flex items-center gap-1.5 sm:gap-2 px-2.5 py-1.5 min-h-[36px] sm:min-h-[32px] text-xs font-medium rounded-lg border transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#14532D] dark:focus-visible:outline-[#4ADE80] ${
           open
-            ? 'bg-white dark:bg-[#29231E] border-[#9A3412] dark:border-[#FB923C]/60 text-[#1C1917] dark:text-[#F5F2EC]'
-            : 'bg-[#F6F2EC] dark:bg-[#241F1B] border-[#E8E2D9] dark:border-[#322C26] text-[#1C1917] dark:text-[#E5E9F0] hover:border-[#CBD2DC] dark:hover:border-[#3A4352] hover:bg-white dark:hover:bg-[#29231E]'
+            ? 'bg-white dark:bg-[#1E252E] border-[#14532D] dark:border-[#4ADE80]/60 text-[#121614] dark:text-[#F2F5F7]'
+            : 'bg-[#F6F7F5] dark:bg-[#1A2027] border-[#E2E5E0] dark:border-[#28303B] text-[#121614] dark:text-[#E5E9F0] hover:border-[#CBD2DC] dark:hover:border-[#3A4352] hover:bg-white dark:hover:bg-[#1E252E]'
         }`}
       >
         <span className="max-w-[140px] sm:max-w-[175px] truncate">{activeOption.label}</span>
         <span
-          className={`inline-flex items-center text-[#6B655E] dark:text-[#A39B90] shrink-0 transition-transform duration-150 ${
+          className={`inline-flex items-center text-[#5E6661] dark:text-[#8A94A3] shrink-0 transition-transform duration-150 ${
             open ? 'rotate-180' : ''
           }`}
           aria-hidden="true"
@@ -127,13 +127,13 @@ export function ModelPicker({
           role="listbox"
           aria-label="Available Groq models"
           style={{ transformOrigin: 'bottom right' }}
-          className="absolute right-0 bottom-full mb-2 z-40 w-[min(276px,calc(100vw-1.75rem))] bg-white dark:bg-[#1D1916] border border-[#E8E2D9] dark:border-[#362F28] rounded-xl shadow-[0_12px_32px_rgba(15,23,42,0.12)] dark:shadow-[0_14px_36px_rgba(0,0,0,0.48)] overflow-hidden"
+          className="absolute right-0 bottom-full mb-2 z-40 w-[min(276px,calc(100vw-1.75rem))] bg-white dark:bg-[#161B22] border border-[#E2E5E0] dark:border-[#2B3440] rounded-xl shadow-[0_12px_32px_rgba(15,23,42,0.12)] dark:shadow-[0_14px_36px_rgba(0,0,0,0.48)] overflow-hidden"
         >
-            <div className="px-3 py-2 border-b border-[#EFEAE2] dark:border-[#2B2621] flex items-center justify-between">
-              <span className="text-[11px] font-medium text-[#6B655E] dark:text-[#A39B90]">
+            <div className="px-3 py-2 border-b border-[#EAECE8] dark:border-[#222932] flex items-center justify-between">
+              <span className="text-[11px] font-medium text-[#5E6661] dark:text-[#8A94A3]">
                 Groq Model
               </span>
-              <span className="text-[11px] font-mono tabular-nums text-[#6B655E] dark:text-[#A39B90]">
+              <span className="text-[11px] font-mono tabular-nums text-[#5E6661] dark:text-[#8A94A3]">
                 {models.length}
               </span>
             </div>
@@ -157,23 +157,23 @@ export function ModelPicker({
                     }}
                     className={`w-full text-left px-2.5 py-2.5 sm:py-2 rounded-lg flex items-center justify-between gap-2.5 transition-colors duration-120 cursor-pointer ${
                       isSelected
-                        ? 'bg-[#FFF3ED] dark:bg-[#9A3412]/30 text-[#9A3412] dark:text-[#FDBA74]'
+                        ? 'bg-[#EAF5EE] dark:bg-[#14532D]/30 text-[#14532D] dark:text-[#6EE7B7]'
                         : isHighlighted
-                          ? 'bg-[#F1EBE3] dark:bg-[#2B2520] text-[#1C1917] dark:text-[#F5F2EC]'
-                          : 'text-[#1F2937] dark:text-[#D4DCE7] hover:bg-[#F1EBE3] dark:hover:bg-[#2B2520]'
+                          ? 'bg-[#ECEEEB] dark:bg-[#212832] text-[#121614] dark:text-[#F2F5F7]'
+                          : 'text-[#1F2937] dark:text-[#D4DCE7] hover:bg-[#ECEEEB] dark:hover:bg-[#212832]'
                     }`}
                   >
                     <div className="min-w-0 flex-1">
                       <div className="text-xs font-medium truncate">
                         {option.label}
                       </div>
-                      <div className="text-[10px] font-mono text-[#6B655E] dark:text-[#A39B90] truncate mt-0.5">
+                      <div className="text-[10px] font-mono text-[#5E6661] dark:text-[#8A94A3] truncate mt-0.5">
                         {option.id}
                       </div>
                     </div>
                     {isSelected && (
                       <Check
-                        className="w-3.5 h-3.5 shrink-0 text-[#9A3412] dark:text-[#FDBA74]"
+                        className="w-3.5 h-3.5 shrink-0 text-[#14532D] dark:text-[#6EE7B7]"
                         aria-hidden="true"
                       />
                     )}

@@ -121,7 +121,7 @@ export function MobileBottomNav({
   return (
     <nav
       aria-label="Mobile workspace navigation"
-      className="md:hidden shrink-0 z-30 bg-white/95 dark:bg-[#1A1714]/95 backdrop-blur-sm border-t border-[#E8E2D9] dark:border-[#2B2621] pb-safe transition-colors duration-200"
+      className="md:hidden shrink-0 z-30 bg-white/95 dark:bg-[#12161B]/95 backdrop-blur-sm border-t border-[#E2E5E0] dark:border-[#222932] pb-safe transition-colors duration-200"
     >
       <div className="grid grid-cols-3">
         {items.map((item) => {
@@ -133,14 +133,14 @@ export function MobileBottomNav({
               type="button"
               onClick={() => onSelectPanel(item.id)}
               aria-current={active ? 'page' : undefined}
-              className={`relative flex flex-col items-center justify-center gap-0.5 min-h-[50px] pt-1.5 pb-1 text-[11px] font-medium transition-colors duration-150 whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#9A3412] dark:focus-visible:outline-[#FB923C] ${
+              className={`relative flex flex-col items-center justify-center gap-0.5 min-h-[50px] pt-1.5 pb-1 text-[11px] font-medium transition-colors duration-150 whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#14532D] dark:focus-visible:outline-[#4ADE80] ${
                 active
-                  ? 'text-[#9A3412] dark:text-[#FDBA74]'
-                  : 'text-[#6B655E] dark:text-[#A39B90] hover:text-[#1C1917] dark:hover:text-[#F5F2EC]'
+                  ? 'text-[#14532D] dark:text-[#6EE7B7]'
+                  : 'text-[#5E6661] dark:text-[#8A94A3] hover:text-[#121614] dark:hover:text-[#F2F5F7]'
               }`}
             >
               {active && (
-                <span className="absolute top-0 inset-x-6 h-[2px] bg-[#9A3412] dark:bg-[#FB923C] rounded-b-full" />
+                <span className="absolute top-0 inset-x-6 h-[2px] bg-[#14532D] dark:bg-[#4ADE80] rounded-b-full" />
               )}
               <Icon className="w-[18px] h-[18px]" aria-hidden="true" />
               <span className="leading-none">

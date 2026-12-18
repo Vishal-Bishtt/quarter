@@ -130,7 +130,7 @@ export function WelcomeSplash({ onComplete }: WelcomeSplashProps) {
       {/* Subtle radial atmosphere using Quarter's forest-green editorial tint */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(154,52,18,0.07)_0%,transparent_68%)] dark:bg-[radial-gradient(ellipse_at_center,rgba(251,146,60,0.08)_0%,transparent_65%)]"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(20,83,45,0.07)_0%,transparent_68%)] dark:bg-[radial-gradient(ellipse_at_center,rgba(74,222,128,0.08)_0%,transparent_65%)]"
       />
 
       <div className="relative z-10 w-full max-w-xl flex flex-col items-center text-center">
@@ -138,7 +138,7 @@ export function WelcomeSplash({ onComplete }: WelcomeSplashProps) {
         <div
           data-splash-rule
           aria-hidden="true"
-          className="opacity-0 w-10 h-[1.5px] bg-[#9A3412] dark:bg-[#FDBA74] mb-6 origin-center"
+          className="opacity-0 w-10 h-[1.5px] bg-[#14532D] dark:bg-[#6EE7B7] mb-6 origin-center"
         />
 
         {/* Quiet unboxed kicker */}
@@ -175,7 +175,7 @@ export function WelcomeSplash({ onComplete }: WelcomeSplashProps) {
         >
           <div
             data-splash-bar
-            className="w-full h-full bg-[#9A3412] dark:bg-[#FDBA74] origin-left scale-x-0"
+            className="w-full h-full bg-[#14532D] dark:bg-[#6EE7B7] origin-left scale-x-0"
           />
         </div>
 

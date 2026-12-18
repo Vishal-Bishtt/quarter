@@ -320,18 +320,18 @@ export function AuthPage({
   return (
     <div
       ref={pageRef}
-      className="min-h-dvh w-full bg-[#FBF9F5] dark:bg-[#12100E] text-[#1C1917] dark:text-[#F5F2EC] flex flex-col transition-colors duration-200"
+      className="min-h-dvh w-full bg-[#F4F5F3] dark:bg-[#0B0E11] text-[#121614] dark:text-[#F2F5F7] flex flex-col transition-colors duration-200"
     >
       {/* Minimal Top Bar */}
       <header className="w-full max-w-[1440px] mx-auto px-4 sm:px-8 h-14 flex items-center justify-between">
-        <span className="font-display text-xl font-medium tracking-tight text-[#1C1917] dark:text-[#F5F2EC]">
+        <span className="font-display text-xl font-medium tracking-tight text-[#121614] dark:text-[#F2F5F7]">
           Quarter
         </span>
         <button
           type="button"
           onClick={onToggleTheme}
           aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] text-xs font-medium text-[#4B5563] dark:text-[#A8B2C1] hover:text-[#1C1917] dark:hover:text-[#F5F2EC] bg-white dark:bg-[#1A1714] border border-[#E8E2D9] dark:border-[#2B2621] rounded-lg transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] text-xs font-medium text-[#4B5563] dark:text-[#A8B2C1] hover:text-[#121614] dark:hover:text-[#F2F5F7] bg-white dark:bg-[#12161B] border border-[#E2E5E0] dark:border-[#222932] rounded-lg transition-colors cursor-pointer"
         >
           {theme === 'dark' ? (
             <>
@@ -351,7 +351,7 @@ export function AuthPage({
       <div className="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-8 py-6 sm:py-10 flex items-center justify-center">
         <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-stretch">
           {/* Editorial Feature Panel (Desktop) */}
-          <div className="hidden lg:flex lg:col-span-6 relative overflow-hidden rounded-2xl border border-[#E8E2D9] dark:border-[#2B2621] bg-[#1C1917] min-h-[540px]">
+          <div className="hidden lg:flex lg:col-span-6 relative overflow-hidden rounded-2xl border border-[#E2E5E0] dark:border-[#222932] bg-[#121614] min-h-[540px]">
             <img
               src={HERO_PROMENADE_IMAGE}
               alt="Sunlit neighborhood cafe promenade framed by mature trees"
@@ -374,7 +374,7 @@ export function AuthPage({
 
           {/* Auth Card */}
           <div className="lg:col-span-6 flex items-center justify-center">
-            <div className="w-full max-w-md bg-white dark:bg-[#1A1714] border border-[#E8E2D9] dark:border-[#2B2621] rounded-2xl p-6 sm:p-8">
+            <div className="w-full max-w-md bg-white dark:bg-[#12161B] border border-[#E2E5E0] dark:border-[#222932] rounded-2xl p-6 sm:p-8">
               {passwordRecovery ? (
                 <form onSubmit={(e) => void handleUpdateRecoveredPassword(e)} className="space-y-4">
                   <div>
@@ -399,7 +399,7 @@ export function AuthPage({
                   {infoMessage && (
                     <div
                       role="status"
-                      className="flex items-start gap-2.5 p-3 rounded-lg bg-[#FFF3ED] dark:bg-[#9A3412]/30 border border-[#FED7AA] dark:border-[#FB923C]/30 text-xs text-[#9A3412] dark:text-[#FDBA74]"
+                      className="flex items-start gap-2.5 p-3 rounded-lg bg-[#EAF5EE] dark:bg-[#14532D]/30 border border-[#A7F3D0] dark:border-[#4ADE80]/30 text-xs text-[#14532D] dark:text-[#6EE7B7]"
                     >
                       <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
                       <span>{infoMessage}</span>
@@ -423,14 +423,14 @@ export function AuthPage({
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
                       placeholder="At least 6 characters"
-                      className="w-full px-3.5 py-2.5 text-base sm:text-sm text-[#1C1917] dark:text-[#F5F2EC] placeholder:text-[#9CA3AF] dark:placeholder:text-[#647080] bg-[#F6F2EC] dark:bg-[#241F1B] border border-[#D6CEC3] dark:border-[#3A332C] rounded-lg focus:bg-white dark:focus:bg-[#29231E] focus:border-[#9A3412] dark:focus:border-[#FB923C] focus:outline-none transition-colors"
+                      className="w-full px-3.5 py-2.5 text-base sm:text-sm text-[#121614] dark:text-[#F2F5F7] placeholder:text-[#9CA3AF] dark:placeholder:text-[#647080] bg-[#F6F7F5] dark:bg-[#1A2027] border border-[#CFD4CC] dark:border-[#2E3743] rounded-lg focus:bg-white dark:focus:bg-[#1E252E] focus:border-[#14532D] dark:focus:border-[#4ADE80] focus:outline-none transition-colors"
                     />
                   </div>
 
                   <button
                     type="submit"
                     disabled={busy !== null}
-                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] text-sm font-medium text-white bg-[#9A3412] hover:bg-[#7C2D12] dark:bg-[#C2410C] dark:hover:bg-[#EA580C] disabled:opacity-60 rounded-lg transition-colors cursor-pointer"
+                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] text-sm font-medium text-white bg-[#14532D] hover:bg-[#166534] dark:bg-[#1E6F43] dark:hover:bg-[#23824F] disabled:opacity-60 rounded-lg transition-colors cursor-pointer"
                   >
                     {busy === 'recovery' ? (
                       <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -441,7 +441,7 @@ export function AuthPage({
                 </form>
               ) : unverifiedUser ? (
                 <div className="space-y-5">
-                  <div className="w-10 h-10 rounded-xl bg-[#FFF3ED] dark:bg-[#9A3412]/30 border border-[#9A3412]/25 dark:border-[#FB923C]/30 flex items-center justify-center text-[#9A3412] dark:text-[#FDBA74]">
+                  <div className="w-10 h-10 rounded-xl bg-[#EAF5EE] dark:bg-[#14532D]/30 border border-[#14532D]/25 dark:border-[#4ADE80]/30 flex items-center justify-center text-[#14532D] dark:text-[#6EE7B7]">
                     <Mail className="w-5 h-5" aria-hidden="true" />
                   </div>
 
@@ -451,7 +451,7 @@ export function AuthPage({
                     </h2>
                     <p className="mt-2 text-sm text-[#4B5563] dark:text-[#A8B2C1] leading-relaxed">
                       We sent a confirmation link to{' '}
-                      <span className="font-medium text-[#1C1917] dark:text-[#F5F2EC]">
+                      <span className="font-medium text-[#121614] dark:text-[#F2F5F7]">
                         {unverifiedUser.email}
                       </span>
                       . Verify your address to open Quarter and sync your weekend plans.
@@ -485,7 +485,7 @@ export function AuthPage({
                   {infoMessage && (
                     <div
                       role="status"
-                      className="flex items-start gap-2.5 p-3 rounded-lg bg-[#FFF3ED] dark:bg-[#9A3412]/30 border border-[#FED7AA] dark:border-[#FB923C]/30 text-xs text-[#9A3412] dark:text-[#FDBA74]"
+                      className="flex items-start gap-2.5 p-3 rounded-lg bg-[#EAF5EE] dark:bg-[#14532D]/30 border border-[#A7F3D0] dark:border-[#4ADE80]/30 text-xs text-[#14532D] dark:text-[#6EE7B7]"
                     >
                       <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
                       <span>{infoMessage}</span>
@@ -497,7 +497,7 @@ export function AuthPage({
                       type="button"
                       disabled={busy !== null}
                       onClick={() => void handleCheckVerification()}
-                      className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] text-sm font-medium text-white bg-[#9A3412] hover:bg-[#7C2D12] dark:bg-[#C2410C] dark:hover:bg-[#EA580C] disabled:opacity-60 rounded-lg transition-colors cursor-pointer"
+                      className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] text-sm font-medium text-white bg-[#14532D] hover:bg-[#166534] dark:bg-[#1E6F43] dark:hover:bg-[#23824F] disabled:opacity-60 rounded-lg transition-colors cursor-pointer"
                     >
                       {busy === 'verify' ? (
                         <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -511,7 +511,7 @@ export function AuthPage({
                       type="button"
                       disabled={busy !== null}
                       onClick={() => void handleResendVerification()}
-                      className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[42px] text-xs font-medium text-[#1C1917] dark:text-[#E5E9F0] bg-[#F6F2EC] dark:bg-[#241F1B] hover:bg-[#F1EBE3] dark:hover:bg-[#2B2621] border border-[#E8E2D9] dark:border-[#3A332C] rounded-lg transition-colors cursor-pointer"
+                      className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[42px] text-xs font-medium text-[#121614] dark:text-[#E5E9F0] bg-[#F6F7F5] dark:bg-[#1A2027] hover:bg-[#ECEEEB] dark:hover:bg-[#222932] border border-[#E2E5E0] dark:border-[#2E3743] rounded-lg transition-colors cursor-pointer"
                     >
                       Resend verification email
                     </button>
@@ -520,17 +520,17 @@ export function AuthPage({
                       type="button"
                       disabled={busy !== null}
                       onClick={() => void handleGoogleAuth()}
-                      className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[42px] text-xs font-medium text-[#9A3412] dark:text-[#FDBA74] hover:underline cursor-pointer"
+                      className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[42px] text-xs font-medium text-[#14532D] dark:text-[#6EE7B7] hover:underline cursor-pointer"
                     >
                       Or continue instantly with Google
                     </button>
                   </div>
 
-                  <div className="pt-3 border-t border-[#EFEAE2] dark:border-[#2B2621]">
+                  <div className="pt-3 border-t border-[#EAECE8] dark:border-[#222932]">
                     <button
                       type="button"
                       onClick={() => void supabase.auth.signOut()}
-                      className="inline-flex items-center gap-1.5 text-xs font-medium text-[#6B655E] dark:text-[#A39B90] hover:text-[#1C1917] dark:hover:text-[#F5F2EC] cursor-pointer"
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5E6661] dark:text-[#8A94A3] hover:text-[#121614] dark:hover:text-[#F2F5F7] cursor-pointer"
                     >
                       <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Sign out and switch account</span>
@@ -540,10 +540,10 @@ export function AuthPage({
               ) : (
                 <div className="space-y-5">
                   <div>
-                    <h2 className="font-display text-2xl font-medium tracking-tight text-[#1C1917] dark:text-[#F5F2EC]">
+                    <h2 className="font-display text-2xl font-medium tracking-tight text-[#121614] dark:text-[#F2F5F7]">
                       {mode === 'signin' ? 'Sign in to Quarter' : 'Create your account'}
                     </h2>
-                    <p className="mt-1.5 text-xs sm:text-sm text-[#6B655E] dark:text-[#A39B90] leading-relaxed">
+                    <p className="mt-1.5 text-xs sm:text-sm text-[#5E6661] dark:text-[#8A94A3] leading-relaxed">
                       {mode === 'signin'
                         ? 'Access your recent weekend chats and saved neighborhood plans.'
                         : 'Start planning local weekends with up to 10 concierge requests per hour.'}
@@ -554,7 +554,7 @@ export function AuthPage({
                   <div
                     role="tablist"
                     aria-label="Authentication mode"
-                    className="grid grid-cols-2 gap-1 p-1 bg-[#F1EBE3] dark:bg-[#241F1B] rounded-lg"
+                    className="grid grid-cols-2 gap-1 p-1 bg-[#ECEEEB] dark:bg-[#1A2027] rounded-lg"
                   >
                     <button
                       type="button"
@@ -567,8 +567,8 @@ export function AuthPage({
                       }}
                       className={`py-2 text-xs font-medium rounded-md transition-colors cursor-pointer ${
                         mode === 'signin'
-                          ? 'bg-white dark:bg-[#302A24] text-[#1C1917] dark:text-[#F5F2EC] shadow-xs'
-                          : 'text-[#6B655E] dark:text-[#A39B90] hover:text-[#1C1917] dark:hover:text-[#F5F2EC]'
+                          ? 'bg-white dark:bg-[#262E38] text-[#121614] dark:text-[#F2F5F7] shadow-xs'
+                          : 'text-[#5E6661] dark:text-[#8A94A3] hover:text-[#121614] dark:hover:text-[#F2F5F7]'
                       }`}
                     >
                       Sign In
@@ -584,8 +584,8 @@ export function AuthPage({
                       }}
                       className={`py-2 text-xs font-medium rounded-md transition-colors cursor-pointer ${
                         mode === 'signup'
-                          ? 'bg-white dark:bg-[#302A24] text-[#1C1917] dark:text-[#F5F2EC] shadow-xs'
-                          : 'text-[#6B655E] dark:text-[#A39B90] hover:text-[#1C1917] dark:hover:text-[#F5F2EC]'
+                          ? 'bg-white dark:bg-[#262E38] text-[#121614] dark:text-[#F2F5F7] shadow-xs'
+                          : 'text-[#5E6661] dark:text-[#8A94A3] hover:text-[#121614] dark:hover:text-[#F2F5F7]'
                       }`}
                     >
                       Sign Up
@@ -597,14 +597,14 @@ export function AuthPage({
                     type="button"
                     disabled={busy !== null}
                     onClick={() => void handleGoogleAuth()}
-                    className="w-full inline-flex items-center justify-center gap-2.5 px-4 py-2.5 min-h-[44px] text-sm font-medium text-[#1C1917] dark:text-[#F5F2EC] bg-white dark:bg-[#241F1B] hover:bg-[#F9FAFB] dark:hover:bg-[#2B2621] border border-[#D6CEC3] dark:border-[#2E3642] rounded-lg transition-colors disabled:opacity-60 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9A3412] dark:focus-visible:outline-[#FB923C]"
+                    className="w-full inline-flex items-center justify-center gap-2.5 px-4 py-2.5 min-h-[44px] text-sm font-medium text-[#121614] dark:text-[#F2F5F7] bg-white dark:bg-[#1A2027] hover:bg-[#F9FAFB] dark:hover:bg-[#222932] border border-[#CFD4CC] dark:border-[#2E3642] rounded-lg transition-colors disabled:opacity-60 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#14532D] dark:focus-visible:outline-[#4ADE80]"
                   >
                     {busy === 'google' ? (
                       <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
                     ) : (
                       <span
                         aria-hidden="true"
-                        className="inline-flex items-center justify-center w-4 h-4 rounded-full text-xs font-bold bg-[#9A3412] text-white dark:bg-[#FDBA74] dark:text-[#12100E]"
+                        className="inline-flex items-center justify-center w-4 h-4 rounded-full text-xs font-bold bg-[#14532D] text-white dark:bg-[#6EE7B7] dark:text-[#0B0E11]"
                       >
                         G
                       </span>
@@ -614,11 +614,11 @@ export function AuthPage({
 
                   {/* Divider */}
                   <div className="relative flex items-center">
-                    <div className="flex-1 border-t border-[#EFEAE2] dark:border-[#2B2621]" />
-                    <span className="px-3 text-[11px] text-[#6B655E] dark:text-[#A39B90]">
+                    <div className="flex-1 border-t border-[#EAECE8] dark:border-[#222932]" />
+                    <span className="px-3 text-[11px] text-[#5E6661] dark:text-[#8A94A3]">
                       or with email
                     </span>
-                    <div className="flex-1 border-t border-[#EFEAE2] dark:border-[#2B2621]" />
+                    <div className="flex-1 border-t border-[#EAECE8] dark:border-[#222932]" />
                   </div>
 
                   {!isSupabaseConfigured && (
@@ -648,7 +648,7 @@ export function AuthPage({
                   {infoMessage && (
                     <div
                       role="status"
-                      className="flex items-start gap-2.5 p-3 rounded-lg bg-[#FFF3ED] dark:bg-[#9A3412]/30 border border-[#FED7AA] dark:border-[#FB923C]/30 text-xs text-[#9A3412] dark:text-[#FDBA74] leading-relaxed"
+                      className="flex items-start gap-2.5 p-3 rounded-lg bg-[#EAF5EE] dark:bg-[#14532D]/30 border border-[#A7F3D0] dark:border-[#4ADE80]/30 text-xs text-[#14532D] dark:text-[#6EE7B7] leading-relaxed"
                     >
                       <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
                       <span>{infoMessage}</span>
@@ -673,7 +673,7 @@ export function AuthPage({
                           value={name}
                           onChange={(e) => setName(e.target.value)}
                           placeholder="Aarav Sharma"
-                          className="w-full px-3.5 py-2.5 text-base sm:text-sm text-[#1C1917] dark:text-[#F5F2EC] placeholder:text-[#9CA3AF] dark:placeholder:text-[#647080] bg-[#F6F2EC] dark:bg-[#241F1B] border border-[#D6CEC3] dark:border-[#3A332C] rounded-lg focus:bg-white dark:focus:bg-[#29231E] focus:border-[#9A3412] dark:focus:border-[#FB923C] focus:outline-none transition-colors"
+                          className="w-full px-3.5 py-2.5 text-base sm:text-sm text-[#121614] dark:text-[#F2F5F7] placeholder:text-[#9CA3AF] dark:placeholder:text-[#647080] bg-[#F6F7F5] dark:bg-[#1A2027] border border-[#CFD4CC] dark:border-[#2E3743] rounded-lg focus:bg-white dark:focus:bg-[#1E252E] focus:border-[#14532D] dark:focus:border-[#4ADE80] focus:outline-none transition-colors"
                         />
                       </div>
                     )}
@@ -694,7 +694,7 @@ export function AuthPage({
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="you@example.com"
-                        className="w-full px-3.5 py-2.5 text-base sm:text-sm text-[#1C1917] dark:text-[#F5F2EC] placeholder:text-[#9CA3AF] dark:placeholder:text-[#647080] bg-[#F6F2EC] dark:bg-[#241F1B] border border-[#D6CEC3] dark:border-[#3A332C] rounded-lg focus:bg-white dark:focus:bg-[#29231E] focus:border-[#9A3412] dark:focus:border-[#FB923C] focus:outline-none transition-colors"
+                        className="w-full px-3.5 py-2.5 text-base sm:text-sm text-[#121614] dark:text-[#F2F5F7] placeholder:text-[#9CA3AF] dark:placeholder:text-[#647080] bg-[#F6F7F5] dark:bg-[#1A2027] border border-[#CFD4CC] dark:border-[#2E3743] rounded-lg focus:bg-white dark:focus:bg-[#1E252E] focus:border-[#14532D] dark:focus:border-[#4ADE80] focus:outline-none transition-colors"
                       />
                     </div>
 
@@ -711,7 +711,7 @@ export function AuthPage({
                             type="button"
                             disabled={busy !== null}
                             onClick={() => void handlePasswordReset()}
-                            className="text-xs font-medium text-[#9A3412] dark:text-[#FDBA74] hover:underline cursor-pointer"
+                            className="text-xs font-medium text-[#14532D] dark:text-[#6EE7B7] hover:underline cursor-pointer"
                           >
                             Forgot password?
                           </button>
@@ -728,13 +728,13 @@ export function AuthPage({
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
                           placeholder={mode === 'signup' ? 'At least 6 characters' : 'Enter your password'}
-                          className="w-full pl-3.5 pr-10 py-2.5 text-base sm:text-sm text-[#1C1917] dark:text-[#F5F2EC] placeholder:text-[#9CA3AF] dark:placeholder:text-[#647080] bg-[#F6F2EC] dark:bg-[#241F1B] border border-[#D6CEC3] dark:border-[#3A332C] rounded-lg focus:bg-white dark:focus:bg-[#29231E] focus:border-[#9A3412] dark:focus:border-[#FB923C] focus:outline-none transition-colors"
+                          className="w-full pl-3.5 pr-10 py-2.5 text-base sm:text-sm text-[#121614] dark:text-[#F2F5F7] placeholder:text-[#9CA3AF] dark:placeholder:text-[#647080] bg-[#F6F7F5] dark:bg-[#1A2027] border border-[#CFD4CC] dark:border-[#2E3743] rounded-lg focus:bg-white dark:focus:bg-[#1E252E] focus:border-[#14532D] dark:focus:border-[#4ADE80] focus:outline-none transition-colors"
                         />
                         <button
                           type="button"
                           onClick={() => setShowPassword((prev) => !prev)}
                           aria-label={showPassword ? 'Hide password' : 'Show password'}
-                          className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-[#6B655E] dark:text-[#A39B90] hover:text-[#1C1917] dark:hover:text-[#F5F2EC] cursor-pointer"
+                          className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-[#5E6661] dark:text-[#8A94A3] hover:text-[#121614] dark:hover:text-[#F2F5F7] cursor-pointer"
                         >
                           {showPassword ? (
                             <EyeOff className="w-4 h-4" aria-hidden="true" />
@@ -748,7 +748,7 @@ export function AuthPage({
                     <button
                       type="submit"
                       disabled={busy !== null}
-                      className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] text-sm font-medium text-white bg-[#9A3412] hover:bg-[#7C2D12] dark:bg-[#C2410C] dark:hover:bg-[#EA580C] disabled:opacity-60 rounded-lg transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9A3412] dark:focus-visible:outline-[#FB923C]"
+                      className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] text-sm font-medium text-white bg-[#14532D] hover:bg-[#166534] dark:bg-[#1E6F43] dark:hover:bg-[#23824F] disabled:opacity-60 rounded-lg transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#14532D] dark:focus-visible:outline-[#4ADE80]"
                     >
                       {busy === 'email' ? (
                         <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -761,7 +761,7 @@ export function AuthPage({
                     </button>
                   </form>
 
-                  <p className="text-[11px] text-[#6B655E] dark:text-[#A39B90] text-center leading-relaxed">
+                  <p className="text-[11px] text-[#5E6661] dark:text-[#8A94A3] text-center leading-relaxed">
                     Protected by rate limiting · Up to 10 concierge requests per hour · Last 5 chats saved automatically
                   </p>
                 </div>
