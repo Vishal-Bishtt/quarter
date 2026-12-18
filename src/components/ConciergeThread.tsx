@@ -791,7 +791,12 @@ export function ConciergeThread({
               );
             })}
 
-            {isLoading && (
+            {isLoading &&
+              !(
+                messages.length > 0 &&
+                messages[messages.length - 1].role === 'model' &&
+                messages[messages.length - 1].text.length > 0
+              ) && (
               <div
                 role="status"
                 aria-live="polite"

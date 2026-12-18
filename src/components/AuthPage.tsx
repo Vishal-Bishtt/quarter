@@ -12,9 +12,9 @@ import {
   Sun,
 } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
-import { motion } from 'motion/react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { HERO_PROMENADE_IMAGE } from '../data/presets.ts';
+import { EASE_SMOOTH, gsap, useGSAP } from '../lib/gsap.ts';
 import { getAuthRedirectUrl, isSupabaseConfigured, supabase } from '../lib/supabase.ts';
 import type { ThemeMode } from '../types/concierge.ts';
 
@@ -99,6 +99,24 @@ export function AuthPage({
   const [busy, setBusy] = useState<'google' | 'email' | 'reset' | 'verify' | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
+  const pageRef = useRef<HTMLDivElement | null>(null);
+
+  useGSAP(
+    () => {
+      if (
+        typeof window !== 'undefined' &&
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      ) {
+        return;
+      }
+      gsap.fromTo(
+        pageRef.current,
+        { opacity: 0 },
+        { opacity: 1, duration: 0.4, ease: EASE_SMOOTH }
+      );
+    },
+    { scope: pageRef }
+  );
 
   const handleGoogleAuth = async () => {
     setErrorMessage(null);
@@ -269,10 +287,8 @@ export function AuthPage({
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+    <div
+      ref={pageRef}
       className="min-h-dvh w-full bg-[#F5F6F7] dark:bg-[#0D1014] text-[#111827] dark:text-[#F3F5F8] flex flex-col transition-colors duration-200"
     >
       {/* Minimal Top Bar */}
@@ -659,6 +675,6 @@ export function AuthPage({
           </div>
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 }

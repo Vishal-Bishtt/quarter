@@ -1,13 +1,18 @@
 import type { User } from '@supabase/supabase-js';
 import { Loader2 } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AuthPage } from './components/AuthPage.tsx';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Toaster, toast } from 'sonner';
 import { BriefSidebar } from './components/BriefSidebar.tsx';
 import { ConciergeThread } from './components/ConciergeThread.tsx';
 import { ItineraryPanel } from './components/ItineraryPanel.tsx';
 import { MobileBottomNav, TopBar, type ActivePanel } from './components/TopBar.tsx';
-import { WelcomeSplash } from './components/WelcomeSplash.tsx';
+
+const AuthPage = lazy(() =>
+  import('./components/AuthPage.tsx').then((m) => ({ default: m.AuthPage }))
+);
+const WelcomeSplash = lazy(() =>
+  import('./components/WelcomeSplash.tsx').then((m) => ({ default: m.WelcomeSplash }))
+);
 import { DEFAULT_BRIEF, formatBriefSummary, getGroupSummary } from './data/presets.ts';
 import { getUserDisplayName, supabase } from './lib/supabase.ts';
 import {
@@ -38,6 +43,7 @@ import type {
 const STORAGE_KEYS = {
   model: 'quarter_groq_model_v1',
   theme: 'quarter_theme_v1',
+  welcomeSeen: 'quarter_welcome_seen_v1',
 } as const;
 
 const FALLBACK_MODELS: GroqModelOption[] = [
@@ -84,7 +90,6 @@ export default function App() {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [emailVerified, setEmailVerified] = useState(false);
   const [workspaceLoading, setWorkspaceLoading] = useState(false);
-  const [fatalError, setFatalError] = useState<Error | null>(null);
 
   const [brief, setBrief] = useState<WeekendBrief>(DEFAULT_BRIEF);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -101,16 +106,23 @@ export default function App() {
   const [selectedModel, setSelectedModel] = useState<string>(() =>
     loadStored<string>(STORAGE_KEYS.model, 'openai/gpt-oss-120b')
   );
-  const [showWelcome, setShowWelcome] = useState(true);
+  const [showWelcome, setShowWelcome] = useState<boolean>(() => {
+    try {
+      return window.sessionStorage.getItem(STORAGE_KEYS.welcomeSeen) !== '1';
+    } catch {
+      return true;
+    }
+  });
 
   const hydratedUidRef = useRef<string | null>(null);
   const lastSavedWorkspaceRef = useRef<string>('');
 
-  if (fatalError) {
-    throw fatalError;
-  }
-
   const handleDismissWelcome = useCallback(() => {
+    try {
+      window.sessionStorage.setItem(STORAGE_KEYS.welcomeSeen, '1');
+    } catch {
+      // Ignore storage quota errors
+    }
     setShowWelcome(false);
   }, []);
 
@@ -247,8 +259,12 @@ export default function App() {
           }
         }
       } catch (error) {
-        if (!cancelled && error instanceof Error) {
-          setFatalError(error);
+        if (!cancelled) {
+          toast.error(
+            error instanceof Error
+              ? error.message
+              : 'Could not load your saved workspace. Using local defaults.'
+          );
         }
       } finally {
         if (!cancelled) {
@@ -281,10 +297,8 @@ export default function App() {
         .then(() => {
           lastSavedWorkspaceRef.current = snapshot;
         })
-        .catch((error) => {
-          if (error instanceof Error) {
-            setFatalError(error);
-          }
+        .catch(() => {
+          toast.error('Could not sync workspace changes. Will retry on next edit.');
         });
     }, 1200);
 
@@ -378,6 +392,8 @@ export default function App() {
       setActiveChatId(targetChatId);
     }
 
+    const assistantId = makeId('model');
+    const assistantTimestamp = formatNowTime();
     setMessages(nextMessages);
     setIsLoading(true);
 
@@ -387,7 +403,7 @@ export default function App() {
       if (!accessToken) {
         throw new Error('Your session expired. Please sign in again.');
       }
-      const response = await fetch('/api/concierge/chat', {
+      const response = await fetch('/api/concierge/chat/stream', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -406,32 +422,113 @@ export default function App() {
         }),
       });
 
-      const data = (await response.json()) as ConciergeChatResponse;
-
-      if (data.rateLimit) {
-        setRateLimit(data.rateLimit);
-      }
-
-      if (!response.ok || data.error) {
+      const contentType = response.headers.get('content-type') || '';
+      if (!response.ok || !contentType.includes('text/event-stream') || !response.body) {
+        const data = (await response.json()) as ConciergeChatResponse;
+        if (data.rateLimit) {
+          setRateLimit(data.rateLimit);
+        }
         throw new Error(
           data.error || `Request failed with status ${response.status}.`
         );
       }
 
-      if (data.provider) {
-        setActiveProvider(data.provider);
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      let streamedText = '';
+      let finalPayload: ConciergeChatResponse | null = null;
+
+      setMessages([
+        ...nextMessages,
+        {
+          id: assistantId,
+          role: 'model',
+          text: '',
+          timestamp: assistantTimestamp,
+          places: [],
+        },
+      ]);
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const frames = buffer.split(/\r?\n\r?\n/);
+        buffer = frames.pop() ?? '';
+
+        for (const frame of frames) {
+          const lines = frame.split(/\r?\n/);
+          let eventName = 'message';
+          const dataLines: string[] = [];
+
+          for (const line of lines) {
+            if (line.startsWith('event:')) {
+              eventName = line.slice(6).trim();
+            } else if (line.startsWith('data:')) {
+              dataLines.push(line.slice(5).trim());
+            }
+          }
+
+          if (dataLines.length === 0) continue;
+          const rawData = dataLines.join('\n');
+          let parsed: Record<string, unknown> = {};
+          try {
+            parsed = JSON.parse(rawData) as Record<string, unknown>;
+          } catch {
+            continue;
+          }
+
+          if (eventName === 'meta') {
+            if (parsed.rateLimit) {
+              setRateLimit(parsed.rateLimit as RateLimitInfo);
+            }
+            if (parsed.provider === 'groq') {
+              setActiveProvider('groq');
+            }
+          } else if (eventName === 'delta') {
+            const delta = typeof parsed.text === 'string' ? parsed.text : '';
+            if (delta) {
+              streamedText += delta;
+              const currentText = streamedText;
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === assistantId ? { ...m, text: currentText } : m
+                )
+              );
+            }
+          } else if (eventName === 'done') {
+            finalPayload = parsed as unknown as ConciergeChatResponse;
+          } else if (eventName === 'error') {
+            throw new Error(
+              typeof parsed.error === 'string'
+                ? parsed.error
+                : 'Streaming failed. Please try again.'
+            );
+          }
+        }
       }
 
-      const assistantMessage: ChatMessage = {
-        id: makeId('model'),
+      const finalText = finalPayload?.text || streamedText;
+      if (!finalText.trim()) {
+        throw new Error('Groq returned an empty response. Please try again.');
+      }
+
+      if (finalPayload?.provider) {
+        setActiveProvider(finalPayload.provider);
+      }
+
+      const completedAssistant: ChatMessage = {
+        id: assistantId,
         role: 'model',
-        text: data.text,
-        timestamp: formatNowTime(),
-        places: Array.isArray(data.places) ? data.places : [],
-        provider: data.provider,
+        text: finalText,
+        timestamp: assistantTimestamp,
+        places: Array.isArray(finalPayload?.places) ? finalPayload.places : [],
+        provider: finalPayload?.provider ?? 'groq',
       };
 
-      const completedMessages = [...nextMessages, assistantMessage];
+      const completedMessages = [...nextMessages, completedAssistant];
       setMessages(completedMessages);
 
       try {
@@ -442,10 +539,8 @@ export default function App() {
           completedMessages,
           currentBriefSummary
         );
-      } catch (persistError) {
-        if (persistError instanceof Error) {
-          setFatalError(persistError);
-        }
+      } catch {
+        toast.error('Chat saved locally, but cloud sync failed.');
       }
     } catch (error) {
       const errorText =
@@ -490,6 +585,7 @@ export default function App() {
           (place.placeId && item.placeId === place.placeId)
       );
       if (existing) {
+        toast(`Removed ${place.title} from Weekend Plan`);
         return prev.filter((item) => item.id !== existing.id);
       }
 
@@ -518,6 +614,7 @@ export default function App() {
         addedAt: new Date().toISOString(),
       };
 
+      toast.success(`Pinned ${place.title} to ${defaultDay} ${defaultSlot}`);
       return [...prev, newItem];
     });
   };
@@ -542,6 +639,7 @@ export default function App() {
       addedAt: new Date().toISOString(),
     };
     setItinerary((prev) => [...prev, newItem]);
+    toast.success(`Added ${title} to ${day} ${slot}`);
   };
 
   const handleUpdateItineraryItem = (
@@ -591,11 +689,13 @@ export default function App() {
       setActiveChatId(null);
       setMessages([]);
     }
-    void deleteChatSession(currentUser.id, chatId).catch((error) => {
-      if (error instanceof Error) {
-        setFatalError(error);
-      }
-    });
+    void deleteChatSession(currentUser.id, chatId)
+      .then(() => {
+        toast('Conversation deleted');
+      })
+      .catch(() => {
+        toast.error('Could not delete conversation from cloud.');
+      });
   };
 
   const handleSuggestWeekend = () => {
@@ -624,12 +724,14 @@ export default function App() {
 
   return (
     <>
-      <AnimatePresence>
+      <Toaster position="bottom-right" richColors theme={theme} />
+
+      <Suspense fallback={null}>
         {showWelcome && <WelcomeSplash onComplete={handleDismissWelcome} />}
-      </AnimatePresence>
+      </Suspense>
 
       {!authReady ? (
-        <div className="min-h-dvh w-full flex items-center justify-center bg-[#F5F6F7] dark:bg-[#0D1014] text-[#6B7280] dark:text-[#8490A0]">
+        <div className="min-h-dvh w-full flex items-center justify-center bg-background text-muted-foreground">
           <div className="flex items-center gap-2.5 text-sm">
             <Loader2 className="w-4 h-4 animate-spin text-[#14532D] dark:text-[#6EE7B7]" aria-hidden="true" />
             <span>Preparing Quarter…</span>
@@ -637,24 +739,25 @@ export default function App() {
         </div>
       ) : !isAuthenticated ? (
         <div aria-hidden={showWelcome || undefined}>
-          <AuthPage
-            theme={theme}
-            onToggleTheme={handleToggleTheme}
-            unverifiedUser={currentUser && !emailVerified ? currentUser : null}
-            onRefreshVerifiedUser={handleRefreshVerifiedUser}
-          />
+          <Suspense
+            fallback={
+              <div className="min-h-dvh w-full flex items-center justify-center bg-background text-muted-foreground text-sm">
+                Loading sign in…
+              </div>
+            }
+          >
+            <AuthPage
+              theme={theme}
+              onToggleTheme={handleToggleTheme}
+              unverifiedUser={currentUser && !emailVerified ? currentUser : null}
+              onRefreshVerifiedUser={handleRefreshVerifiedUser}
+            />
+          </Suspense>
         </div>
       ) : (
-        <motion.div
-          initial={false}
-          animate={
-            showWelcome
-              ? { opacity: 0.9, scale: 0.992 }
-              : { opacity: 1, scale: 1 }
-          }
-          transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+        <div
           aria-hidden={showWelcome || undefined}
-          className="h-dvh min-h-0 flex flex-col bg-[#F5F6F7] dark:bg-[#0D1014] text-[#111827] dark:text-[#F3F5F8] overflow-hidden transition-colors duration-200"
+          className="h-dvh min-h-0 flex flex-col bg-background text-foreground overflow-hidden transition-colors duration-200"
         >
           <TopBar
             activePanel={activePanel}
@@ -759,7 +862,7 @@ export default function App() {
             onSelectPanel={setActivePanel}
             planCount={itinerary.length}
           />
-        </motion.div>
+        </div>
       )}
     </>
   );

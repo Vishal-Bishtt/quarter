@@ -6,6 +6,7 @@ import {
   getGroqModelName,
   isGroqConfigured,
   runGroqConciergeTurn,
+  streamGroqConciergeTurn,
 } from './groq.ts';
 import { getNeighborhoodPhotos, reverseGeocodePostalArea } from './maps.ts';
 import {
@@ -16,6 +17,63 @@ import {
   getUserChatQuota,
 } from './rateLimiter.ts';
 import type { ConciergeChatRequest } from '../src/types/concierge.ts';
+
+function parseChatPayload(body: Partial<ConciergeChatRequest> | undefined): {
+  error?: string;
+  payload?: ConciergeChatRequest;
+} {
+  if (!body || typeof body.message !== 'string' || !body.message.trim()) {
+    return { error: 'Please enter a message for the concierge.' };
+  }
+  if (body.message.length > 4000) {
+    return { error: 'Message is too long. Please keep it under 4,000 characters.' };
+  }
+  if (!body.brief || typeof body.brief !== 'object') {
+    return { error: 'Weekend brief context is required.' };
+  }
+
+  return {
+    payload: {
+      message: body.message.trim(),
+      history: Array.isArray(body.history) ? body.history : [],
+      brief: body.brief,
+      model: typeof body.model === 'string' ? body.model : undefined,
+      savedPlaces: Array.isArray(body.savedPlaces) ? body.savedPlaces : [],
+    },
+  };
+}
+
+function mapChatUpstreamError(error: unknown): { status: number; message: string } {
+  const err = error as { status?: number; code?: number; message?: string; name?: string };
+  console.error('[api/concierge/chat] request failed:', {
+    status: err?.status ?? err?.code ?? 500,
+    name: err?.name,
+  });
+
+  if (err?.name === 'AbortError') {
+    return { status: 504, message: 'The Groq API timed out. Please try again in a moment.' };
+  }
+
+  const status = err?.status || err?.code || 500;
+  if (status === 401 || status === 403) {
+    return {
+      status,
+      message:
+        'Groq API key authentication failed. Please check GROQ_API_KEY in environment variables.',
+    };
+  }
+  if (status === 429) {
+    return {
+      status: 429,
+      message: 'Groq API rate limit reached. Please wait a moment and try again.',
+    };
+  }
+
+  return {
+    status: typeof status === 'number' && status >= 400 && status < 600 ? status : 500,
+    message: err?.message || 'Unable to reach the Groq concierge service right now.',
+  };
+}
 
 export function createApiApp(): Express {
   const app = express();
@@ -124,26 +182,12 @@ export function createApiApp(): Express {
   app.post('/api/concierge/chat', async (req, res) => {
     try {
       const user = await verifyRequestUser(req);
-
-      const body = req.body as Partial<ConciergeChatRequest>;
-      if (!body || typeof body.message !== 'string' || !body.message.trim()) {
-        res.status(400).json({ error: 'Please enter a message for the concierge.' });
+      const parsed = parseChatPayload(req.body as Partial<ConciergeChatRequest>);
+      if (parsed.error || !parsed.payload) {
+        res.status(400).json({ error: parsed.error || 'Invalid request.' });
         return;
       }
 
-      if (body.message.length > 4000) {
-        res.status(400).json({
-          error: 'Message is too long. Please keep it under 4,000 characters.',
-        });
-        return;
-      }
-
-      if (!body.brief || typeof body.brief !== 'object') {
-        res.status(400).json({ error: 'Weekend brief context is required.' });
-        return;
-      }
-
-      // Enforce 10 concierge requests per hour per authenticated user
       const quotaCheck = consumeUserChatQuota(user.uid);
       if (!quotaCheck.allowed) {
         res.setHeader('Retry-After', String(quotaCheck.retryAfterSeconds));
@@ -154,15 +198,7 @@ export function createApiApp(): Express {
         return;
       }
 
-      const payload: ConciergeChatRequest = {
-        message: body.message.trim(),
-        history: Array.isArray(body.history) ? body.history : [],
-        brief: body.brief,
-        model: typeof body.model === 'string' ? body.model : undefined,
-        savedPlaces: Array.isArray(body.savedPlaces) ? body.savedPlaces : [],
-      };
-
-      const result = await runGroqConciergeTurn(payload);
+      const result = await runGroqConciergeTurn(parsed.payload);
       res.json({
         ...result,
         rateLimit: quotaCheck.info,
@@ -172,43 +208,72 @@ export function createApiApp(): Express {
         res.status(error.status).json({ error: error.message });
         return;
       }
+      const mapped = mapChatUpstreamError(error);
+      res.status(mapped.status).json({ error: mapped.message });
+    }
+  });
 
-      const err = error as { status?: number; code?: number; message?: string; name?: string };
-      console.error('[api/concierge/chat] request failed:', {
-        status: err?.status ?? err?.code ?? 500,
-        name: err?.name,
+  app.post('/api/concierge/chat/stream', async (req, res) => {
+    let streamStarted = false;
+    const sendEvent = (event: string, data: unknown) => {
+      if (!res.writableEnded) {
+        res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+      }
+    };
+
+    try {
+      const user = await verifyRequestUser(req);
+      const parsed = parseChatPayload(req.body as Partial<ConciergeChatRequest>);
+      if (parsed.error || !parsed.payload) {
+        res.status(400).json({ error: parsed.error || 'Invalid request.' });
+        return;
+      }
+
+      const quotaCheck = consumeUserChatQuota(user.uid);
+      if (!quotaCheck.allowed) {
+        res.setHeader('Retry-After', String(quotaCheck.retryAfterSeconds));
+        res.status(429).json({
+          error: `You've reached your limit of ${CHAT_REQUESTS_PER_HOUR} requests per hour. Please try again in ${formatRetryDuration(quotaCheck.retryAfterSeconds)}.`,
+          rateLimit: quotaCheck.info,
+        });
+        return;
+      }
+
+      res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-cache, no-transform');
+      res.setHeader('Connection', 'keep-alive');
+      res.setHeader('X-Accel-Buffering', 'no');
+      res.flushHeaders?.();
+      streamStarted = true;
+
+      sendEvent('meta', {
+        provider: 'groq',
+        model: parsed.payload.model || getGroqModelName(),
+        rateLimit: quotaCheck.info,
       });
 
-      if (err?.name === 'AbortError') {
-        res.status(504).json({
-          error: 'The Groq API timed out. Please try again in a moment.',
-        });
+      const result = await streamGroqConciergeTurn(parsed.payload, {
+        onDelta: (delta) => {
+          sendEvent('delta', { text: delta });
+        },
+      });
+
+      sendEvent('done', result);
+      res.end();
+    } catch (error) {
+      if (!streamStarted) {
+        if (error instanceof AuthHttpError) {
+          res.status(error.status).json({ error: error.message });
+          return;
+        }
+        const mapped = mapChatUpstreamError(error);
+        res.status(mapped.status).json({ error: mapped.message });
         return;
       }
 
-      const rawMessage = err?.message || 'Unable to reach the Groq concierge service right now.';
-      const status = err?.status || err?.code || 500;
-
-      if (status === 401 || status === 403) {
-        res.status(status).json({
-          error:
-            'Groq API key authentication failed. Please check GROQ_API_KEY in environment variables.',
-        });
-        return;
-      }
-
-      if (status === 429) {
-        res.status(429).json({
-          error: 'Groq API rate limit reached. Please wait a moment and try again.',
-        });
-        return;
-      }
-
-      res
-        .status(typeof status === 'number' && status >= 400 && status < 600 ? status : 500)
-        .json({
-          error: rawMessage,
-        });
+      const mapped = mapChatUpstreamError(error);
+      sendEvent('error', { error: mapped.message });
+      res.end();
     }
   });
 

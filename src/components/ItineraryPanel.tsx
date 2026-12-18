@@ -10,6 +10,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useRef, useState } from 'react';
+import { toast } from 'sonner';
 import { EASE_SMOOTH, gsap, useGSAP } from '../lib/gsap.ts';
 import { Badge } from './ui/badge.tsx';
 import { Button } from './ui/button.tsx';
@@ -115,9 +116,11 @@ export function ItineraryPanel({
     try {
       await navigator.clipboard.writeText(lines.join('\n').trim());
       setCopied(true);
+      toast.success('Weekend plan copied to clipboard');
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
       setCopied(false);
+      toast.error('Could not copy to clipboard');
     }
   };
 

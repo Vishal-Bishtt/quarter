@@ -250,9 +250,7 @@ function ensureDefaultIncluded(
   return [{ id: defaultModel, label: formatModelLabel(defaultModel) }, ...list];
 }
 
-export async function runGroqConciergeTurn(
-  payload: ConciergeChatRequest
-): Promise<ConciergeChatResponse> {
+function prepareGroqRequest(payload: ConciergeChatRequest) {
   const apiKey = process.env.GROQ_API_KEY?.trim();
 
   if (!apiKey) {
@@ -295,6 +293,51 @@ export async function runGroqConciergeTurn(
     },
   ];
 
+  return { apiKey, model, messages };
+}
+
+async function finalizeGroqResponse(
+  rawText: string,
+  payload: ConciergeChatRequest,
+  model: string
+): Promise<ConciergeChatResponse> {
+  const trimmed = rawText.trim();
+  if (!trimmed) {
+    throw new GroqUpstreamError(
+      'Groq returned an empty response. Please try again.',
+      502
+    );
+  }
+
+  const text = sanitizeModelMarkdown(trimmed);
+
+  let places: GroundedPlace[] = [];
+  try {
+    const venueNames = extractVenueNames(text);
+    if (venueNames.length > 0) {
+      places = await resolveVenuePlaces(
+        venueNames,
+        payload.brief.neighborhood,
+        payload.brief.coordinates
+      );
+    }
+  } catch {
+    places = [];
+  }
+
+  return {
+    text,
+    places,
+    provider: 'groq',
+    model,
+  };
+}
+
+export async function runGroqConciergeTurn(
+  payload: ConciergeChatRequest
+): Promise<ConciergeChatResponse> {
+  const { apiKey, model, messages } = prepareGroqRequest(payload);
+
   const data = await withRetry(async () => {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
@@ -335,37 +378,86 @@ export async function runGroqConciergeTurn(
     }
   });
 
-  const rawText = (data.choices?.[0]?.message?.content ?? '').trim();
+  const rawText = data.choices?.[0]?.message?.content ?? '';
+  return finalizeGroqResponse(rawText, payload, model);
+}
 
-  if (!rawText) {
-    throw new GroqUpstreamError(
-      'Groq returned an empty response. Please try again.',
-      502
-    );
-  }
+export async function streamGroqConciergeTurn(
+  payload: ConciergeChatRequest,
+  handlers: { onDelta: (chunk: string) => void }
+): Promise<ConciergeChatResponse> {
+  const { apiKey, model, messages } = prepareGroqRequest(payload);
 
-  const text = sanitizeModelMarkdown(rawText);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
-  let places: GroundedPlace[] = [];
   try {
-    const venueNames = extractVenueNames(text);
-    if (venueNames.length > 0) {
-      places = await resolveVenuePlaces(
-        venueNames,
-        payload.brief.neighborhood,
-        payload.brief.coordinates
-      );
-    }
-  } catch {
-    places = [];
-  }
+    const response = await fetch(GROQ_CHAT_COMPLETIONS_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model,
+        messages,
+        stream: true,
+      }),
+      signal: controller.signal,
+    });
 
-  return {
-    text,
-    places,
-    provider: 'groq',
-    model,
-  };
+    if (!response.ok || !response.body) {
+      const rawErr = await response.text().catch(() => '');
+      let parsedErr: GroqChatResponse = {};
+      try {
+        parsedErr = rawErr ? (JSON.parse(rawErr) as GroqChatResponse) : {};
+      } catch {
+        parsedErr = {};
+      }
+      const upstreamMessage =
+        parsedErr.error?.message ||
+        `Groq API request failed with status ${response.status}.`;
+      throw new GroqUpstreamError(upstreamMessage, response.status);
+    }
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let accumulated = '';
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split(/\r?\n/);
+      buffer = lines.pop() ?? '';
+
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line.startsWith('data:')) continue;
+        const dataStr = line.slice(5).trim();
+        if (!dataStr || dataStr === '[DONE]') continue;
+
+        try {
+          const parsed = JSON.parse(dataStr) as {
+            choices?: Array<{ delta?: { content?: string | null } }>;
+          };
+          const delta = parsed.choices?.[0]?.delta?.content;
+          if (typeof delta === 'string' && delta.length > 0) {
+            accumulated += delta;
+            handlers.onDelta(delta);
+          }
+        } catch {
+          // Ignore malformed partial SSE frames
+        }
+      }
+    }
+
+    return await finalizeGroqResponse(accumulated, payload, model);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 function sanitizeModelMarkdown(markdown: string): string {

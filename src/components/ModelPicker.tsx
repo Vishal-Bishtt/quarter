@@ -1,6 +1,6 @@
 import { Check, ChevronDown } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
+import { EASE_SMOOTH, gsap, useGSAP } from '../lib/gsap.ts';
 import type { GroqModelOption } from '../types/concierge.ts';
 
 interface ModelPickerProps {
@@ -20,6 +20,25 @@ export function ModelPicker({
   const [focusedIndex, setFocusedIndex] = useState(0);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+
+  useGSAP(
+    () => {
+      if (!open || !menuRef.current) return;
+      if (
+        typeof window !== 'undefined' &&
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      ) {
+        return;
+      }
+      gsap.fromTo(
+        menuRef.current,
+        { opacity: 0, y: 6, scale: 0.97 },
+        { opacity: 1, y: 0, scale: 1, duration: 0.16, ease: EASE_SMOOTH }
+      );
+    },
+    { scope: containerRef, dependencies: [open] }
+  );
 
   const activeOption =
     models.find((m) => m.id === selectedModel) ??
@@ -92,28 +111,24 @@ export function ModelPicker({
         }`}
       >
         <span className="max-w-[140px] sm:max-w-[175px] truncate">{activeOption.label}</span>
-        <motion.span
-          animate={{ rotate: open ? 180 : 0 }}
-          transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-          className="inline-flex items-center text-[#6B7280] dark:text-[#8490A0] shrink-0"
+        <span
+          className={`inline-flex items-center text-[#6B7280] dark:text-[#8490A0] shrink-0 transition-transform duration-150 ${
+            open ? 'rotate-180' : ''
+          }`}
           aria-hidden="true"
         >
           <ChevronDown className="w-3.5 h-3.5" />
-        </motion.span>
+        </span>
       </button>
 
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            role="listbox"
-            aria-label="Available Groq models"
-            initial={{ opacity: 0, y: 6, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 4, scale: 0.98 }}
-            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-            style={{ transformOrigin: 'bottom right' }}
-            className="absolute right-0 bottom-full mb-2 z-40 w-[min(276px,calc(100vw-1.75rem))] bg-white dark:bg-[#161B22] border border-[#E4E7EC] dark:border-[#2A313C] rounded-xl shadow-[0_12px_32px_rgba(15,23,42,0.12)] dark:shadow-[0_14px_36px_rgba(0,0,0,0.48)] overflow-hidden"
-          >
+      {open && (
+        <div
+          ref={menuRef}
+          role="listbox"
+          aria-label="Available Groq models"
+          style={{ transformOrigin: 'bottom right' }}
+          className="absolute right-0 bottom-full mb-2 z-40 w-[min(276px,calc(100vw-1.75rem))] bg-white dark:bg-[#161B22] border border-[#E4E7EC] dark:border-[#2A313C] rounded-xl shadow-[0_12px_32px_rgba(15,23,42,0.12)] dark:shadow-[0_14px_36px_rgba(0,0,0,0.48)] overflow-hidden"
+        >
             <div className="px-3 py-2 border-b border-[#ECEEF2] dark:border-[#232933] flex items-center justify-between">
               <span className="text-[11px] font-medium text-[#6B7280] dark:text-[#8490A0]">
                 Groq Model
@@ -166,9 +181,8 @@ export function ModelPicker({
                 );
               })}
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+        </div>
+      )}
     </div>
   );
 }
