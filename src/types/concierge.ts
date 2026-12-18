@@ -99,6 +99,7 @@ export interface ItineraryItem {
   note: string;
   snippet?: string;
   coordinates?: GeoCoordinates;
+  estimatedCost?: number;
   addedAt: string;
 }
 

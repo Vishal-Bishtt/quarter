@@ -5,6 +5,7 @@ import {
   Calendar,
   Check,
   Copy,
+  GripVertical,
   List,
   Loader2,
   Map as MapIcon,
@@ -38,15 +39,26 @@ interface ItineraryPanelProps {
   theme: ThemeMode;
   isLoading: boolean;
   onAddManualStop: (title: string, day: PlanDay, slot: PlanSlot) => void;
-  onUpdateItem: (id: string, patch: Partial<Pick<ItineraryItem, 'day' | 'slot' | 'note'>>) => void;
+  onUpdateItem: (
+    id: string,
+    patch: Partial<Pick<ItineraryItem, 'day' | 'slot' | 'note' | 'estimatedCost'>>
+  ) => void;
   onRemoveItem: (id: string) => void;
   onMoveItem: (id: string, direction: 'up' | 'down') => void;
+  onReorderItems: (fromId: string, toId: string) => void;
   onClearPlan: () => void;
   onSuggestWeekend: () => void;
   onOptimizePlan: () => void;
   onSharePlan: () => Promise<void>;
   highlighted?: boolean;
 }
+
+const GROUP_MULTIPLIER: Record<WeekendBrief['groupSize'], number> = {
+  solo: 1,
+  couple: 2,
+  small: 4,
+  large: 6,
+};
 
 const DAYS: PlanDay[] = ['Saturday', 'Sunday'];
 const SLOTS: PlanSlot[] = ['Morning', 'Afternoon', 'Evening'];
@@ -60,6 +72,7 @@ export function ItineraryPanel({
   onUpdateItem,
   onRemoveItem,
   onMoveItem,
+  onReorderItems,
   onClearPlan,
   onSuggestWeekend,
   onOptimizePlan,
@@ -71,6 +84,8 @@ export function ItineraryPanel({
   const [sharing, setSharing] = useState(false);
   const [copied, setCopied] = useState(false);
   const [newStopTitle, setNewStopTitle] = useState('');
+  const [draggedId, setDraggedId] = useState<string | null>(null);
+  const [dragOverId, setDragOverId] = useState<string | null>(null);
   const listRef = useRef<HTMLOListElement | null>(null);
   const prevCountRef = useRef(items.length);
 
@@ -293,9 +308,49 @@ export function ItineraryPanel({
           ) : (
             <ol ref={listRef} className="divide-y divide-border">
               {visibleItems.map((item, idx) => (
-                <li key={item.id} className="py-4 first:pt-1 space-y-2.5">
+                <li
+                  key={item.id}
+                  draggable
+                  onDragStart={(e) => {
+                    setDraggedId(item.id);
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('text/plain', item.id);
+                  }}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'move';
+                    if (dragOverId !== item.id) setDragOverId(item.id);
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    const fromId = draggedId || e.dataTransfer.getData('text/plain');
+                    if (fromId && fromId !== item.id) {
+                      onReorderItems(fromId, item.id);
+                    }
+                    setDraggedId(null);
+                    setDragOverId(null);
+                  }}
+                  onDragEnd={() => {
+                    setDraggedId(null);
+                    setDragOverId(null);
+                  }}
+                  className={`py-4 first:pt-1 space-y-2.5 transition-all duration-150 ${
+                    draggedId === item.id ? 'opacity-45' : ''
+                  } ${
+                    dragOverId === item.id && draggedId !== item.id
+                      ? 'ring-1 ring-[#14532D] dark:ring-[#6EE7B7] rounded-lg px-2 bg-[#F0FDF4]/50 dark:bg-[#14532D]/15'
+                      : ''
+                  }`}
+                >
                   <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0 flex items-baseline gap-2">
+                    <div className="min-w-0 flex items-baseline gap-1.5">
+                      <span
+                        title="Drag to reorder"
+                        className="text-[#9CA3AF] dark:text-[#647080] hover:text-foreground cursor-grab active:cursor-grabbing self-center shrink-0"
+                        aria-hidden="true"
+                      >
+                        <GripVertical className="w-3.5 h-3.5" />
+                      </span>
                       <span className="font-mono text-[11px] tabular-nums text-[#6B7280] dark:text-[#8490A0] shrink-0">
                         {String(idx + 1).padStart(2, '0')}
                       </span>
@@ -374,6 +429,26 @@ export function ItineraryPanel({
                         </option>
                       ))}
                     </select>
+
+                    <div className="inline-flex items-center bg-[#F8FAFC] dark:bg-[#1B2028] border border-[#E4E7EC] dark:border-[#2C333E] rounded px-2 py-1 min-h-[34px] lg:min-h-[28px] focus-within:border-[#14532D] dark:focus-within:border-[#4ADE80]">
+                      <span className="text-xs text-[#6B7280] dark:text-[#8490A0] mr-1">₹</span>
+                      <input
+                        type="number"
+                        min={0}
+                        max={500000}
+                        step={50}
+                        value={item.estimatedCost ?? ''}
+                        onChange={(e) => {
+                          const raw = e.target.value;
+                          onUpdateItem(item.id, {
+                            estimatedCost: raw === '' ? undefined : Math.max(0, Number(raw)),
+                          });
+                        }}
+                        placeholder="per person"
+                        aria-label={`Estimated cost per person for ${item.title}`}
+                        className="w-[74px] bg-transparent text-xs font-mono tabular-nums text-[#374151] dark:text-[#D4DCE7] placeholder:text-[#9CA3AF] dark:placeholder:text-[#647080] focus:outline-none"
+                      />
+                    </div>
                   </div>
 
                   {/* Personal Note */}
@@ -397,7 +472,32 @@ export function ItineraryPanel({
       {/* Action Footer */}
       {items.length > 0 && (
         <div className="shrink-0 px-4 sm:px-6 lg:px-5 py-3.5 border-t border-[#E4E7EC] dark:border-[#252B34] bg-[#FAFAFB] dark:bg-[#11151B]">
-          <div className="max-w-2xl mx-auto w-full lg:max-w-none space-y-2">
+          <div className="max-w-2xl mx-auto w-full lg:max-w-none space-y-2.5">
+            {(() => {
+              const perPersonTotal = visibleItems.reduce(
+                (sum, item) => sum + (item.estimatedCost ?? 0),
+                0
+              );
+              if (perPersonTotal <= 0) return null;
+              const groupCount = GROUP_MULTIPLIER[brief.groupSize] ?? 2;
+              const groupTotal = perPersonTotal * groupCount;
+              return (
+                <div className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg bg-card border border-border text-xs">
+                  <span className="text-muted-foreground">Est. budget</span>
+                  <div className="font-mono tabular-nums text-right">
+                    <span className="font-semibold text-foreground">
+                      ₹{perPersonTotal.toLocaleString('en-IN')}
+                    </span>
+                    <span className="text-muted-foreground">/person</span>
+                    {groupCount > 1 && (
+                      <span className="text-muted-foreground ml-1.5">
+                        · ₹{groupTotal.toLocaleString('en-IN')} total
+                      </span>
+                    )}
+                  </div>
+                </div>
+              );
+            })()}
             {items.length >= 2 && (
               <div className="grid grid-cols-1 gap-1.5">
                 <button

@@ -74,6 +74,13 @@ function sanitizeItinerary(items: ItineraryItem[]): Record<string, unknown>[] {
         longitude: Number(item.coordinates.longitude),
       };
     }
+    if (
+      typeof item.estimatedCost === 'number' &&
+      Number.isFinite(item.estimatedCost) &&
+      item.estimatedCost >= 0
+    ) {
+      clean.estimatedCost = Math.min(500_000, Math.round(item.estimatedCost));
+    }
     return clean;
   });
 }

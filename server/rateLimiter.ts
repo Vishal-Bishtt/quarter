@@ -154,3 +154,90 @@ export function formatRetryDuration(seconds: number): string {
   const minutes = Math.ceil(seconds / 60);
   return `${minutes} minute${minutes === 1 ? '' : 's'}`;
 }
+
+function getSupabaseRpcConfig(): { url: string; key: string } | null {
+  const url = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '')
+    .trim()
+    .replace(/\/+$/, '');
+  const key = (
+    process.env.SUPABASE_PUBLISHABLE_KEY ||
+    process.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
+    process.env.SUPABASE_ANON_KEY ||
+    process.env.VITE_SUPABASE_ANON_KEY ||
+    ''
+  ).trim();
+
+  if (!url || !key) return null;
+  return { url, key };
+}
+
+async function callQuotaRpc<T>(
+  fnName: string,
+  accessToken: string,
+  body: Record<string, number>
+): Promise<T | null> {
+  const cfg = getSupabaseRpcConfig();
+  if (!cfg || !accessToken) return null;
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 3_000);
+
+  try {
+    const res = await fetch(`${cfg.url}/rest/v1/rpc/${fnName}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: cfg.key,
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+    if (!res.ok) return null;
+    return (await res.json()) as T;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function getPersistentUserChatQuota(
+  uid: string,
+  accessToken?: string
+): Promise<RateLimitInfo> {
+  if (accessToken) {
+    const rpc = await callQuotaRpc<RateLimitInfo>('get_chat_quota_status', accessToken, {
+      p_limit: CHAT_REQUESTS_PER_HOUR,
+      p_window_seconds: Math.floor(CHAT_WINDOW_MS / 1000),
+    });
+    if (rpc && typeof rpc.remaining === 'number') {
+      return rpc;
+    }
+  }
+  return getUserChatQuota(uid);
+}
+
+export async function consumePersistentUserChatQuota(
+  uid: string,
+  accessToken?: string
+): Promise<{ allowed: boolean; retryAfterSeconds: number; info: RateLimitInfo }> {
+  if (accessToken) {
+    const rpc = await callQuotaRpc<{
+      allowed?: boolean;
+      retryAfterSeconds?: number;
+      info?: RateLimitInfo;
+    }>('consume_chat_quota', accessToken, {
+      p_limit: CHAT_REQUESTS_PER_HOUR,
+      p_window_seconds: Math.floor(CHAT_WINDOW_MS / 1000),
+    });
+    if (rpc && typeof rpc.allowed === 'boolean' && rpc.info) {
+      return {
+        allowed: rpc.allowed,
+        retryAfterSeconds: rpc.retryAfterSeconds ?? 0,
+        info: rpc.info,
+      };
+    }
+  }
+  return consumeUserChatQuota(uid);
+}

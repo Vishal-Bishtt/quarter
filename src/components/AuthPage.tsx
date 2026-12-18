@@ -23,6 +23,8 @@ interface AuthPageProps {
   onToggleTheme: () => void;
   unverifiedUser?: User | null;
   onRefreshVerifiedUser?: () => Promise<void>;
+  passwordRecovery?: boolean;
+  onClearPasswordRecovery?: () => void;
 }
 
 type AuthMode = 'signin' | 'signup';
@@ -90,13 +92,16 @@ export function AuthPage({
   onToggleTheme,
   unverifiedUser,
   onRefreshVerifiedUser,
+  passwordRecovery,
+  onClearPasswordRecovery,
 }: AuthPageProps) {
   const [mode, setMode] = useState<AuthMode>('signin');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [busy, setBusy] = useState<'google' | 'email' | 'reset' | 'verify' | null>(null);
+  const [busy, setBusy] = useState<'google' | 'email' | 'reset' | 'verify' | 'recovery' | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const pageRef = useRef<HTMLDivElement | null>(null);
@@ -286,6 +291,32 @@ export function AuthPage({
     }
   };
 
+  const handleUpdateRecoveredPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMessage(null);
+    setInfoMessage(null);
+
+    if (newPassword.length < 6) {
+      setErrorMessage('Password must be at least 6 characters long.');
+      return;
+    }
+
+    setBusy('recovery');
+    try {
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) throw error;
+      setNewPassword('');
+      setInfoMessage('Password updated successfully. Opening Quarter…');
+      window.setTimeout(() => {
+        onClearPasswordRecovery?.();
+      }, 900);
+    } catch (error) {
+      setErrorMessage(mapSupabaseAuthError(error));
+    } finally {
+      setBusy(null);
+    }
+  };
+
   return (
     <div
       ref={pageRef}
@@ -344,7 +375,71 @@ export function AuthPage({
           {/* Auth Card */}
           <div className="lg:col-span-6 flex items-center justify-center">
             <div className="w-full max-w-md bg-white dark:bg-[#14181E] border border-[#E4E7EC] dark:border-[#252B34] rounded-2xl p-6 sm:p-8">
-              {unverifiedUser ? (
+              {passwordRecovery ? (
+                <form onSubmit={(e) => void handleUpdateRecoveredPassword(e)} className="space-y-4">
+                  <div>
+                    <h2 className="font-display text-2xl font-medium tracking-tight">
+                      Set a new password
+                    </h2>
+                    <p className="mt-1.5 text-sm text-[#4B5563] dark:text-[#A8B2C1] leading-relaxed">
+                      Enter a new password for your Quarter account.
+                    </p>
+                  </div>
+
+                  {errorMessage && (
+                    <div
+                      role="alert"
+                      className="flex items-start gap-2.5 p-3 rounded-lg bg-[#FEF2F2] dark:bg-[#7F1D1D]/25 border border-[#FECACA] dark:border-[#7F1D1D]/50 text-xs text-[#991B1B] dark:text-[#FCA5A5]"
+                    >
+                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                      <span>{errorMessage}</span>
+                    </div>
+                  )}
+
+                  {infoMessage && (
+                    <div
+                      role="status"
+                      className="flex items-start gap-2.5 p-3 rounded-lg bg-[#F0FDF4] dark:bg-[#14532D]/30 border border-[#BBF7D0] dark:border-[#4ADE80]/30 text-xs text-[#14532D] dark:text-[#6EE7B7]"
+                    >
+                      <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                      <span>{infoMessage}</span>
+                    </div>
+                  )}
+
+                  <div>
+                    <label
+                      htmlFor="recovery-password"
+                      className="block text-xs font-medium text-[#374151] dark:text-[#D4DCE7] mb-1.5"
+                    >
+                      New password
+                    </label>
+                    <input
+                      id="recovery-password"
+                      type="password"
+                      required
+                      minLength={6}
+                      maxLength={128}
+                      autoComplete="new-password"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="At least 6 characters"
+                      className="w-full px-3.5 py-2.5 text-base sm:text-sm text-[#111827] dark:text-[#F3F5F8] placeholder:text-[#9CA3AF] dark:placeholder:text-[#647080] bg-[#F8FAFC] dark:bg-[#1B2028] border border-[#D1D5DB] dark:border-[#2C333E] rounded-lg focus:bg-white dark:focus:bg-[#1E242D] focus:border-[#14532D] dark:focus:border-[#4ADE80] focus:outline-none transition-colors"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={busy !== null}
+                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] text-sm font-medium text-white bg-[#14532D] hover:bg-[#166534] dark:bg-[#1E6F43] dark:hover:bg-[#23824F] disabled:opacity-60 rounded-lg transition-colors cursor-pointer"
+                  >
+                    {busy === 'recovery' ? (
+                      <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <span>Update password</span>
+                    )}
+                  </button>
+                </form>
+              ) : unverifiedUser ? (
                 <div className="space-y-5">
                   <div className="w-10 h-10 rounded-xl bg-[#F0FDF4] dark:bg-[#14532D]/30 border border-[#14532D]/25 dark:border-[#4ADE80]/30 flex items-center justify-center text-[#14532D] dark:text-[#6EE7B7]">
                     <Mail className="w-5 h-5" aria-hidden="true" />

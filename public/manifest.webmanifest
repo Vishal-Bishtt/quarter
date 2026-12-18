@@ -1,0 +1,17 @@
+{
+  "name": "Quarter — Local Weekend Concierge",
+  "short_name": "Quarter",
+  "description": "Conversational local weekend concierge for restaurants, parks, and Saturday–Sunday itineraries.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0B0E12",
+  "theme_color": "#14532D",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

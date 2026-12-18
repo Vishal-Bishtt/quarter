@@ -16,6 +16,9 @@ const WelcomeSplash = lazy(() =>
 const SharedPlanView = lazy(() =>
   import('./components/SharedPlanView.tsx').then((m) => ({ default: m.SharedPlanView }))
 );
+const CommandPalette = lazy(() =>
+  import('./components/CommandPalette.tsx').then((m) => ({ default: m.CommandPalette }))
+);
 
 function getShareIdFromPath(): string | null {
   if (typeof window === 'undefined') return null;
@@ -103,6 +106,8 @@ export default function App() {
   const [authReady, setAuthReady] = useState(false);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [emailVerified, setEmailVerified] = useState(false);
+  const [passwordRecovery, setPasswordRecovery] = useState(false);
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [workspaceLoading, setWorkspaceLoading] = useState(false);
 
   const [brief, setBrief] = useState<WeekendBrief>(DEFAULT_BRIEF);
@@ -190,7 +195,10 @@ export default function App() {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        setPasswordRecovery(true);
+      }
       applySessionUser(session?.user ?? null);
     });
 
@@ -198,6 +206,18 @@ export default function App() {
       active = false;
       subscription.unsubscribe();
     };
+  }, []);
+
+  // Global Ctrl+K / Cmd+K shortcut for Command Palette
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCommandPaletteOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
   // Fetch public concierge config (provider & models)
@@ -725,7 +745,7 @@ export default function App() {
 
   const handleUpdateItineraryItem = (
     id: string,
-    patch: Partial<Pick<ItineraryItem, 'day' | 'slot' | 'note'>>
+    patch: Partial<Pick<ItineraryItem, 'day' | 'slot' | 'note' | 'estimatedCost'>>
   ) => {
     setItinerary((prev) =>
       prev.map((item) => (item.id === id ? { ...item, ...patch } : item))
@@ -745,6 +765,18 @@ export default function App() {
       const copy = [...prev];
       const [moved] = copy.splice(idx, 1);
       copy.splice(targetIdx, 0, moved);
+      return copy;
+    });
+  };
+
+  const handleReorderItineraryItems = (fromId: string, toId: string) => {
+    setItinerary((prev) => {
+      const fromIdx = prev.findIndex((item) => item.id === fromId);
+      const toIdx = prev.findIndex((item) => item.id === toId);
+      if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) return prev;
+      const copy = [...prev];
+      const [moved] = copy.splice(fromIdx, 1);
+      copy.splice(toIdx, 0, moved);
       return copy;
     });
   };
@@ -855,7 +887,7 @@ export default function App() {
             <span>Preparing Quarter…</span>
           </div>
         </div>
-      ) : !isAuthenticated ? (
+      ) : !isAuthenticated || passwordRecovery ? (
         <div aria-hidden={showWelcome || undefined}>
           <Suspense
             fallback={
@@ -869,6 +901,8 @@ export default function App() {
               onToggleTheme={handleToggleTheme}
               unverifiedUser={currentUser && !emailVerified ? currentUser : null}
               onRefreshVerifiedUser={handleRefreshVerifiedUser}
+              passwordRecovery={passwordRecovery}
+              onClearPasswordRecovery={() => setPasswordRecovery(false)}
             />
           </Suspense>
         </div>
@@ -880,8 +914,36 @@ export default function App() {
           <TopBar
             activePanel={activePanel}
             onSelectPanel={setActivePanel}
+            onOpenCommandPalette={() => setCommandPaletteOpen(true)}
             planCount={itinerary.length}
           />
+
+          <Suspense fallback={null}>
+            {commandPaletteOpen && (
+              <CommandPalette
+                open={commandPaletteOpen}
+                onClose={() => setCommandPaletteOpen(false)}
+                theme={theme}
+                onToggleTheme={handleToggleTheme}
+                chats={chatHistory}
+                onStartNewChat={handleStartNewChat}
+                onSelectChat={handleSelectChat}
+                onSelectPreset={(preset) => {
+                  setBrief((prev) => ({
+                    ...prev,
+                    neighborhood: preset.label,
+                    coordinates: preset.coordinates,
+                    locationSource: 'preset',
+                  }));
+                  toast.success(`Switched area to ${preset.label}`);
+                }}
+                onSelectPanel={setActivePanel}
+                onSuggestWeekend={handleSuggestWeekend}
+                onSharePlan={handleSharePlan}
+                hasPlanItems={itinerary.length > 0}
+              />
+            )}
+          </Suspense>
 
           {workspaceLoading ? (
             <div className="flex-1 min-h-0 flex items-center justify-center">
@@ -968,6 +1030,7 @@ export default function App() {
                   onUpdateItem={handleUpdateItineraryItem}
                   onRemoveItem={handleRemoveItineraryItem}
                   onMoveItem={handleMoveItineraryItem}
+                  onReorderItems={handleReorderItineraryItems}
                   onClearPlan={() => setItinerary([])}
                   onSuggestWeekend={handleSuggestWeekend}
                   onOptimizePlan={handleOptimizePlan}

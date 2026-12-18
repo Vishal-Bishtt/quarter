@@ -1,4 +1,4 @@
-import { Calendar, Compass, SlidersHorizontal } from 'lucide-react';
+import { Calendar, Compass, Search, SlidersHorizontal } from 'lucide-react';
 import { cn } from '../lib/utils.ts';
 import { Badge } from './ui/badge.tsx';
 
@@ -7,12 +7,14 @@ export type ActivePanel = 'concierge' | 'plan' | 'brief';
 interface TopBarProps {
   activePanel: ActivePanel;
   onSelectPanel: (panel: ActivePanel) => void;
+  onOpenCommandPalette: () => void;
   planCount: number;
 }
 
 export function TopBar({
   activePanel,
   onSelectPanel,
+  onOpenCommandPalette,
   planCount,
 }: TopBarProps) {
   return (
@@ -77,7 +79,18 @@ export function TopBar({
           </button>
         </nav>
 
-        <div className="hidden md:block w-16 shrink-0" aria-hidden="true" />
+        <button
+          type="button"
+          onClick={onOpenCommandPalette}
+          aria-label="Open command palette"
+          className="hidden md:inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-border bg-secondary/70 hover:bg-secondary text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer shrink-0"
+        >
+          <Search className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>Quick jump</span>
+          <kbd className="px-1.5 py-0.5 text-[10px] font-mono bg-card border border-border rounded">
+            Ctrl K
+          </kbd>
+        </button>
       </div>
     </header>
   );

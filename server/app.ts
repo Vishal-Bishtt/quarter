@@ -17,9 +17,9 @@ import { getWeekendWeather } from './weather.ts';
 import {
   CHAT_REQUESTS_PER_HOUR,
   consumeAuthAttempt,
-  consumeUserChatQuota,
+  consumePersistentUserChatQuota,
   formatRetryDuration,
-  getUserChatQuota,
+  getPersistentUserChatQuota,
 } from './rateLimiter.ts';
 import type { ConciergeChatRequest } from '../src/types/concierge.ts';
 
@@ -230,7 +230,8 @@ export function createApiApp(): Express {
   app.get('/api/concierge/rate-limit', async (req, res) => {
     try {
       const user = await verifyRequestUser(req);
-      const rateLimit = getUserChatQuota(user.uid);
+      const token = req.headers.authorization?.slice('Bearer '.length).trim();
+      const rateLimit = await getPersistentUserChatQuota(user.uid, token);
       res.json({ rateLimit });
     } catch (error) {
       if (error instanceof AuthHttpError) {
@@ -244,13 +245,14 @@ export function createApiApp(): Express {
   app.post('/api/concierge/chat', async (req, res) => {
     try {
       const user = await verifyRequestUser(req);
+      const token = req.headers.authorization?.slice('Bearer '.length).trim();
       const parsed = parseChatPayload(req.body as Partial<ConciergeChatRequest>);
       if (parsed.error || !parsed.payload) {
         res.status(400).json({ error: parsed.error || 'Invalid request.' });
         return;
       }
 
-      const quotaCheck = consumeUserChatQuota(user.uid);
+      const quotaCheck = await consumePersistentUserChatQuota(user.uid, token);
       if (!quotaCheck.allowed) {
         res.setHeader('Retry-After', String(quotaCheck.retryAfterSeconds));
         res.status(429).json({
@@ -285,13 +287,14 @@ export function createApiApp(): Express {
 
     try {
       const user = await verifyRequestUser(req);
+      const token = req.headers.authorization?.slice('Bearer '.length).trim();
       const parsed = parseChatPayload(req.body as Partial<ConciergeChatRequest>);
       if (parsed.error || !parsed.payload) {
         res.status(400).json({ error: parsed.error || 'Invalid request.' });
         return;
       }
 
-      const quotaCheck = consumeUserChatQuota(user.uid);
+      const quotaCheck = await consumePersistentUserChatQuota(user.uid, token);
       if (!quotaCheck.allowed) {
         res.setHeader('Retry-After', String(quotaCheck.retryAfterSeconds));
         res.status(429).json({
