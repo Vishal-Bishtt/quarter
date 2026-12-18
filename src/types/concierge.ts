@@ -37,6 +37,7 @@ export interface WeekendBrief {
   locationSource: 'manual' | 'gps' | 'preset';
   groupSize: GroupSizeOption;
   budget: BudgetTier;
+  budgetAmount?: number;
   focuses: FocusCategory[];
   window: WeekendWindow;
   notes: GroupNoteOption[];

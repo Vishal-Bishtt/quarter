@@ -1009,8 +1009,6 @@ export default function App() {
                   models={availableModels}
                   selectedModel={selectedModel}
                   onSelectModel={setSelectedModel}
-                  theme={theme}
-                  onToggleTheme={handleToggleTheme}
                   savedPlaceIds={savedPlaceIds}
                   rateLimit={rateLimit}
                   chats={chatHistory}

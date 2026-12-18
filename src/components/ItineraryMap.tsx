@@ -166,7 +166,7 @@ export function ItineraryMap({
 
   return (
     <div className="space-y-2.5">
-      <div className="relative h-[340px] w-full rounded-xl border border-border overflow-hidden bg-secondary">
+      <div className="relative h-[55dvh] sm:h-[360px] w-full rounded-xl border border-border overflow-hidden bg-secondary">
         <div ref={containerRef} className="w-full h-full z-0" />
         {loadingCoords && (
           <div className="absolute top-2.5 right-2.5 z-10 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-card/90 backdrop-blur-xs border border-border text-[11px] text-foreground shadow-xs">

@@ -42,6 +42,9 @@ function sanitizeBrief(brief: WeekendBrief): Record<string, unknown> {
     locationSource: brief.locationSource ?? 'manual',
     groupSize: brief.groupSize ?? 'couple',
     budget: LEGACY_BUDGET_MAP[brief.budget] ?? '₹₹',
+    ...(typeof brief.budgetAmount === 'number' && Number.isFinite(brief.budgetAmount)
+      ? { budgetAmount: Math.min(5000, Math.max(300, Math.round(brief.budgetAmount))) }
+      : {}),
     focuses: Array.isArray(brief.focuses) ? brief.focuses.slice(0, 10) : [],
     window: brief.window ?? 'Full Weekend',
     notes: Array.isArray(brief.notes) ? brief.notes.slice(0, 10) : [],

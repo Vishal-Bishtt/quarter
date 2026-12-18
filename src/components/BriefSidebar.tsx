@@ -15,12 +15,15 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import {
-  BUDGET_OPTIONS,
   FOCUS_CATEGORIES,
   GROUP_NOTE_OPTIONS,
   GROUP_SIZE_OPTIONS,
   NEIGHBORHOOD_PRESETS,
   WEEKEND_WINDOWS,
+  budgetAmountToTier,
+  budgetTierToDefaultAmount,
+  formatBudgetAmount,
+  getBudgetVibeLabel,
 } from '../data/presets.ts';
 import type {
   ChatSessionRecord,
@@ -160,8 +163,10 @@ export function BriefSidebar({
     onChange({ ...brief, notes: nextNotes });
   };
 
-  const activeBudgetGuide =
-    BUDGET_OPTIONS.find((item) => item.value === brief.budget)?.range ?? '';
+  const activeBudgetAmount =
+    typeof brief.budgetAmount === 'number'
+      ? brief.budgetAmount
+      : budgetTierToDefaultAmount(brief.budget);
 
   return (
     <aside
@@ -432,42 +437,45 @@ export function BriefSidebar({
               </div>
             </section>
 
-            {/* Budget (Indian Rupees) */}
+            {/* Budget Slider (Indian Rupees per person) */}
             <section aria-labelledby="brief-budget-label">
-              <div className="flex items-baseline justify-between gap-2 mb-2">
-                <span
+              <div className="flex items-baseline justify-between gap-2 mb-2.5">
+                <label
                   id="brief-budget-label"
+                  htmlFor="budget-slider"
                   className="text-xs font-semibold text-[#111827] dark:text-[#E5E9F0]"
                 >
                   Budget
-                </span>
-                <span className="text-xs font-mono tabular-nums text-[#6B7280] dark:text-[#8490A0] truncate">
-                  {activeBudgetGuide}
+                </label>
+                <span className="text-xs font-mono tabular-nums text-[#14532D] dark:text-[#6EE7B7] font-medium truncate">
+                  {formatBudgetAmount(activeBudgetAmount)} · {getBudgetVibeLabel(activeBudgetAmount)}
                 </span>
               </div>
-              <div
-                role="group"
-                aria-labelledby="brief-budget-label"
-                className="grid grid-cols-4 gap-1 p-1 bg-[#F3F4F6] dark:bg-[#1B2028] rounded-md"
-              >
-                {BUDGET_OPTIONS.map((option) => {
-                  const active = brief.budget === option.value;
-                  return (
-                    <button
-                      key={option.value}
-                      type="button"
-                      onClick={() => onChange({ ...brief, budget: option.value })}
-                      aria-pressed={active}
-                      className={`py-2.5 lg:py-2 px-1 sm:px-2 text-xs font-mono font-medium rounded transition-colors duration-150 whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#14532D] dark:focus-visible:outline-[#4ADE80] ${
-                        active
-                          ? 'bg-white dark:bg-[#262D37] text-[#14532D] dark:text-[#6EE7B7] shadow-xs'
-                          : 'text-[#6B7280] dark:text-[#8490A0] hover:text-[#111827] dark:hover:text-[#F3F5F8]'
-                      }`}
-                    >
-                      {option.value}
-                    </button>
-                  );
-                })}
+              <div className="px-0.5">
+                <input
+                  id="budget-slider"
+                  type="range"
+                  min={300}
+                  max={5000}
+                  step={100}
+                  value={activeBudgetAmount}
+                  onChange={(e) => {
+                    const nextAmount = Number(e.target.value);
+                    onChange({
+                      ...brief,
+                      budgetAmount: nextAmount,
+                      budget: budgetAmountToTier(nextAmount),
+                    });
+                  }}
+                  aria-valuetext={`${formatBudgetAmount(activeBudgetAmount)} (${getBudgetVibeLabel(activeBudgetAmount)})`}
+                  className="w-full h-1.5 rounded-lg appearance-none cursor-pointer bg-[#E4E7EC] dark:bg-[#252B34] accent-[#14532D] dark:accent-[#6EE7B7]"
+                />
+                <div className="mt-1.5 flex items-center justify-between text-[10px] font-mono tabular-nums text-[#6B7280] dark:text-[#8490A0]">
+                  <span>₹300</span>
+                  <span>₹1.5k</span>
+                  <span>₹3k</span>
+                  <span>₹5k+</span>
+                </div>
               </div>
             </section>
           </div>
@@ -485,7 +493,7 @@ export function BriefSidebar({
             <div
               role="group"
               aria-labelledby="brief-window-label"
-              className="grid grid-cols-2 sm:grid-cols-3 gap-1.5"
+              className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-1.5"
             >
               {WEEKEND_WINDOWS.map((win) => {
                 const active = brief.window === win;

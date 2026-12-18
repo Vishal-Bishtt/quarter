@@ -444,9 +444,9 @@ export function ItineraryPanel({
                             estimatedCost: raw === '' ? undefined : Math.max(0, Number(raw)),
                           });
                         }}
-                        placeholder="per person"
+                        placeholder="Cost"
                         aria-label={`Estimated cost per person for ${item.title}`}
-                        className="w-[74px] bg-transparent text-xs font-mono tabular-nums text-[#374151] dark:text-[#D4DCE7] placeholder:text-[#9CA3AF] dark:placeholder:text-[#647080] focus:outline-none"
+                        className="w-[68px] bg-transparent text-xs font-mono tabular-nums text-[#374151] dark:text-[#D4DCE7] placeholder:text-[#9CA3AF] dark:placeholder:text-[#647080] focus:outline-none"
                       />
                     </div>
                   </div>

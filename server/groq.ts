@@ -81,7 +81,10 @@ function buildSystemInstruction(
   const notesLine =
     brief.notes.length > 0 ? brief.notes.join(', ') : 'None specified';
 
-  const budgetLine = BUDGET_LABELS[brief.budget] || BUDGET_LABELS['₹₹'];
+  const budgetLine =
+    typeof brief.budgetAmount === 'number'
+      ? `₹${brief.budgetAmount.toLocaleString('en-IN')}${brief.budgetAmount >= 5000 ? '+' : ''} per person (${BUDGET_LABELS[brief.budget] || BUDGET_LABELS['₹₹']})`
+      : BUDGET_LABELS[brief.budget] || BUDGET_LABELS['₹₹'];
 
   const savedLine =
     savedPlaces.length > 0
@@ -484,7 +487,10 @@ function sanitizeModelMarkdown(markdown: string): string {
 }
 
 const GENERIC_HEADING_PATTERN =
-  /^(saturday|sunday|full weekend|weekend|morning|afternoon|evening|budget|tips?|summary|overview|getting around|notes?|follow[- ]?up|recommendations?|itinerary|day \d+|saturday detail|sunday detail|route|plan)$/i;
+  /^(saturday|sunday|full weekend|weekend|morning|afternoon|evening|budget|tips?|pro tips?|summary|overview|getting around|notes?|follow[- ]?up|recommendations?|itinerary|day \d+|saturday detail|sunday detail|route|plan|why this order works|key practical points|quick practical checklist|practical checklist|logistics|timing|cost|distance|walkability|reminder|quick reminder|backups?|alternatives?)$/i;
+
+const NON_VENUE_PREFIX_PATTERN =
+  /^(why\b|quick\b|key\b|budget[- ]friendly\b|morning\s+market|afternoon\s+activity|evening\s+activity|getting\s+around|practical\b|optional\b|free\s+time|note:|reminder:)/i;
 
 export function extractVenueNames(markdown: string): string[] {
   const names: string[] = [];
@@ -522,7 +528,8 @@ export function extractVenueNames(markdown: string): string[] {
     if (
       candidate.length < 3 ||
       candidate.length > 75 ||
-      GENERIC_HEADING_PATTERN.test(candidate)
+      GENERIC_HEADING_PATTERN.test(candidate) ||
+      NON_VENUE_PREFIX_PATTERN.test(candidate)
     ) {
       continue;
     }

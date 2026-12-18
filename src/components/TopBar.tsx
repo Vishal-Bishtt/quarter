@@ -29,10 +29,10 @@ export function TopBar({
           Quarter
         </button>
 
-        {/* Zone 2: Concise single-line navigation links (tablet & desktop) */}
+        {/* Zone 2: Concise single-line navigation links (tablet & laptop where panes tab) */}
         <nav
           aria-label="Workspace sections"
-          className="hidden md:flex items-center gap-1.5 p-1 rounded-xl bg-secondary/70 border border-border text-xs sm:text-sm font-medium"
+          className="hidden md:flex xl:hidden items-center gap-1.5 p-1 rounded-xl bg-secondary/70 border border-border text-xs sm:text-sm font-medium"
         >
           <button
             type="button"

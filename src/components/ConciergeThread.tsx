@@ -10,11 +10,9 @@ import {
   History,
   MapPin,
   MessageSquare,
-  Moon,
   Plus,
   RefreshCw,
   Star,
-  Sun,
   Trash2,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -37,7 +35,6 @@ import type {
   GroundedPlace,
   NeighborhoodPhotosResponse,
   RateLimitInfo,
-  ThemeMode,
   WeekendBrief,
 } from '../types/concierge.ts';
 import { GroundedPlaceList } from './GroundedPlaceList.tsx';
@@ -51,8 +48,6 @@ interface ConciergeThreadProps {
   models: GroqModelOption[];
   selectedModel: string;
   onSelectModel: (modelId: string) => void;
-  theme: ThemeMode;
-  onToggleTheme: () => void;
   savedPlaceIds: Set<string>;
   rateLimit: RateLimitInfo | null;
   chats: ChatSessionRecord[];
@@ -191,8 +186,6 @@ export function ConciergeThread({
   models,
   selectedModel,
   onSelectModel,
-  theme,
-  onToggleTheme,
   savedPlaceIds,
   rateLimit,
   chats,
@@ -906,26 +899,6 @@ export function ConciergeThread({
                   Add GROQ_API_KEY in Secrets
                 </span>
               )}
-
-              <button
-                type="button"
-                onClick={onToggleTheme}
-                aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-                title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[36px] sm:min-h-[32px] text-xs font-medium text-[#4B5563] dark:text-[#A8B2C1] hover:text-[#111827] dark:hover:text-[#F3F5F8] bg-[#F8FAFC] dark:bg-[#1B2028] hover:bg-white dark:hover:bg-[#1E242D] border border-[#E4E7EC] dark:border-[#272E38] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#14532D] dark:focus-visible:outline-[#4ADE80]"
-              >
-                {theme === 'dark' ? (
-                  <>
-                    <Sun className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Light</span>
-                  </>
-                ) : (
-                  <>
-                    <Moon className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Dark</span>
-                  </>
-                )}
-              </button>
 
               <ModelPicker
                 models={models}

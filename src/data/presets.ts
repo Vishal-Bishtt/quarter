@@ -106,10 +106,43 @@ export const DEFAULT_BRIEF: WeekendBrief = {
   locationSource: 'preset',
   groupSize: 'couple',
   budget: '₹₹',
+  budgetAmount: 1200,
   focuses: ['Restaurants', 'Parks & Outdoors', 'Coffee & Bakeries'],
   window: 'Full Weekend',
   notes: ['Walkable only'],
 };
+
+export function budgetAmountToTier(amount: number): BudgetTier {
+  if (amount <= 500) return '₹';
+  if (amount <= 1500) return '₹₹';
+  if (amount <= 3500) return '₹₹₹';
+  return '₹₹₹₹';
+}
+
+export function budgetTierToDefaultAmount(tier: BudgetTier): number {
+  switch (tier) {
+    case '₹':
+      return 400;
+    case '₹₹':
+      return 1200;
+    case '₹₹₹':
+      return 2500;
+    case '₹₹₹₹':
+      return 4500;
+  }
+}
+
+export function getBudgetVibeLabel(amount: number): string {
+  if (amount <= 500) return 'Pocket';
+  if (amount <= 1500) return 'Casual';
+  if (amount <= 3500) return 'Upscale';
+  return 'Splurge';
+}
+
+export function formatBudgetAmount(amount: number): string {
+  if (amount >= 5000) return '₹5,000+/person';
+  return `₹${amount.toLocaleString('en-IN')}/person`;
+}
 
 export interface StarterPrompt {
   id: string;
@@ -195,5 +228,9 @@ export function getGroupSummary(groupSize: GroupSizeOption): string {
 export function formatBriefSummary(brief: WeekendBrief): string {
   const area = brief.neighborhood.trim() || 'Current location';
   const group = getGroupSummary(brief.groupSize);
-  return `${area} · ${group} · ${brief.budget} · ${brief.window}`;
+  const amount =
+    typeof brief.budgetAmount === 'number'
+      ? brief.budgetAmount
+      : budgetTierToDefaultAmount(brief.budget);
+  return `${area} · ${group} · ${formatBudgetAmount(amount)} · ${brief.window}`;
 }
